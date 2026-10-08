@@ -1,0 +1,203 @@
+/* Telas da cidade: lista de alvos ("Onde a cidade vira") e "A União na sua cidade". */
+import { B, esc, fmt, pct, fmtMi, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
+import { htmlPlacar, htmlBarra, fichaTse } from "./bairro.js";
+
+export const POR_VEZ = 8;
+
+/* ---------- dados das abas ---------- */
+const cache = new WeakMap();
+function indice(c) {
+  let i = cache.get(c);
+  if (!i) {
+    const porG = new Map(c.bairros.map((b) => [b.g, b]));
+    const doAlvo = (gs) => (gs || []).map((g) => porG.get(g)).filter(Boolean);
+    const todos = [...c.bairros].sort((a, b) => nomeBairro(a).localeCompare(nomeBairro(b), "pt-BR"));
+    i = { virar: doAlvo(c.alvos && c.alvos.virar), urna: doAlvo(c.alvos && c.alvos.urna), todos };
+    cache.set(c, i);
+  }
+  return i;
+}
+export const itensDaAba = (c, aba) => indice(c)[aba] || [];
+
+export function abaInicial(c) {
+  const i = indice(c);
+  if (i.virar.length) return "virar";
+  if (i.urna.length) return "urna";
+  return "todos";
+}
+
+const ABAS = [
+  ["virar", "Pra virar"],
+  ["urna", "Levar à urna"],
+  ["todos", "Todos"],
+];
+
+const DICA = {
+  virar: `Bairros populares onde ${B} ganhou — do mais fácil ao mais duro de virar.`,
+  urna: "Bairros do Lula com abstenção acima da média — quem faltou aqui provavelmente vota nele.",
+  todos: "Todos os bairros da cidade, em ordem alfabética.",
+};
+
+function vazio(aba, c) {
+  if (aba === "virar") {
+    return `Nenhum bairro popular onde ${B} tenha ganho — aqui a disputa não é bairro a bairro: o que decide é levar quem está em casa à urna.`;
+  }
+  if (aba === "urna") return "Nenhum bairro do Lula com abstenção muito acima da média.";
+  return `Não há bairros com dados em ${c.nome}.`;
+}
+
+/* ---------- linha de edital ---------- */
+function metrica(b, aba) {
+  if (b.tipo === "sem_dado" || b.p_lula == null) return "sem dado";
+  if (aba === "virar") return `dif. <b>${plural(Math.abs((b.lula || 0) - (b.flavio || 0)), "voto", "votos")}</b>`;
+  if (aba === "urna") return `<b>${pct(b.p_abst)}</b> faltaram${b.abst != null ? ` · ${plural(b.abst, "pessoa", "pessoas")}` : ""}`;
+  return `<b>${pct(b.p_lula)}</b> × ${pct(b.p_flavio)}`;
+}
+
+/* segunda linha da linha da lista: renda e eleitores aptos (o que for nulo some) */
+function subLinha(b) {
+  const p = [];
+  if (b.renda) p.push(`R$ ${fmt(b.renda)}`);
+  if (b.aptos) p.push(`${fmt(b.aptos)} aptos`);
+  return p.length ? `<span class="al-sub">${p.join(" · ")}</span>` : "";
+}
+
+function htmlLinha(e, b, aba) {
+  const cd = e.cidade.cd;
+  const aberto = !!(e.bairro && e.bairro.g === b.g);
+  const temBarra = b.p_lula != null && b.p_flavio != null;
+  return `<li class="alvo${aberto ? " aberto" : ""}">
+    <a href="${caminhoBairro(cd, b.g)}" data-nav${aberto ? ' aria-current="page"' : ""}>
+      <span class="al-nome">${esc(nomeBairro(b))}${aba === "todos" ? ` <span class="selo-tipo t-${esc(b.tipo)}">${esc(TIPO_ROTULO[b.tipo] || "")}</span>` : ""}${aberto ? ' <span class="ficha mini">você está aqui</span>' : ""}</span>
+      <span class="al-met">${metrica(b, aba)}</span>
+      ${subLinha(b)}
+      ${temBarra ? htmlBarra(b, "mini") : ""}
+    </a>
+  </li>`;
+}
+
+/* abas + lista; é a parte que se troca sem refazer a tela inteira */
+export function htmlListaCorpo(e) {
+  const c = e.cidade, aba = e.aba;
+  const i = indice(c);
+  const itens = i[aba];
+  const aberto = e.bairro ? e.bairro.g : null;
+
+  let visiveis, escondidos;
+  if (e.expandido) { visiveis = itens; escondidos = 0; }
+  else {
+    visiveis = itens.filter((b, n) => n < POR_VEZ || b.g === aberto);
+    escondidos = itens.length - visiveis.length;
+  }
+  // o bairro aberto nunca fica escondido: se não é da aba, aparece marcado no topo
+  const extra = e.bairro && !itens.some((b) => b.g === aberto) && e.bairro.p_lula != null ? e.bairro : null;
+
+  const abas = ABAS.map(([k, rot]) =>
+    `<button type="button" role="tab" id="aba-${k}" class="aba" data-aba="${k}" aria-selected="${k === aba}" aria-controls="painelAlvos" tabindex="${k === aba ? 0 : -1}">${rot} <span class="aba-n">${fmt(i[k].length)}</span></button>`).join("");
+
+  const lista = itens.length || extra
+    ? `<ol class="alvos-lista">${extra ? htmlLinha(e, extra, aba) : ""}${visiveis.map((b) => htmlLinha(e, b, aba)).join("")}</ol>`
+    : `<p class="vazio">${esc(vazio(aba, c))}</p>`;
+
+  return `<div class="abas" role="tablist" aria-label="Quais bairros mostrar">${abas}</div>
+    <div id="painelAlvos" role="tabpanel" aria-labelledby="aba-${aba}">
+      <p class="dica">${esc(DICA[aba])}</p>
+      ${lista}
+      ${escondidos > 0 ? `<button type="button" class="mais" data-mais>ver os outros ${fmt(escondidos)}</button>` : ""}
+    </div>`;
+}
+
+export function htmlLista(e) {
+  const c = e.cidade, r = c.resumo;
+  return `
+  <section class="cartaz alvos rasgo-baixo torto-a" aria-labelledby="alvosT">
+    <h2 id="alvosT" tabindex="-1">Onde a cidade vira</h2>
+    <div class="placar-bloco menor">${htmlPlacar(r, { pequeno: true })}</div>
+    <p class="aviso-mun">Cidade inteira: Lula <b>${pct(r.p_lula)}</b> × ${B} <b>${pct(r.p_flavio)}</b>${r.p_abst != null ? ` · abstenção ${pct(r.p_abst)} (${plural(r.abst, "eleitor", "eleitores")} em casa)` : ""}</p>
+    <div id="alvosCorpo">${htmlListaCorpo(e)}</div>
+    <p class="proc">${fichaTse(2026)} <span class="ficha">Fonte: IBGE · Censo 2022</span></p>
+  </section>`;
+}
+
+/* ---------- A União na sua cidade ---------- */
+const FUNCAO_CIDADAO = {
+  "SAUDE": "saúde", "EDUCACAO": "educação", "TRANSPORTES": "transporte e estradas",
+  "ASSISTENCIA SOCIAL": "assistência social", "SANEAMENTO": "saneamento",
+  "URBANISMO": "obra e cidade", "HABITACAO": "moradia", "SEGURANCA PUBLICA": "segurança",
+  "DESPORTO E LAZER": "esporte e lazer", "CULTURA": "cultura", "CIENCIA E TECNOLOGIA": "ciência e tecnologia",
+};
+const semAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+const nomeFuncao = (f) => FUNCAO_CIDADAO[semAcento(f)] || String(f).toLowerCase();
+
+const ehDoPT = (a) => a.startsWith("Emendas de autoria do PT");
+
+function totais(feitos) {
+  const e = feitos.emendas || {}, i = feitos.investimentos || {}, pt = feitos.emendas_pt || {};
+  return { inv: i.total_2022_2026 || 0, em: e.total_2022_2026 || 0, pt: pt.total_2022_2026 || 0 };
+}
+
+export function temFeitos(feitos) {
+  if (!feitos) return false;
+  const t = totais(feitos);
+  return t.inv > 0 || t.em > 0 || !!(feitos.argumentos && feitos.argumentos.length);
+}
+
+export function htmlFeitos(e) {
+  const c = e.cidade, feitos = c.feitos;
+  if (!temFeitos(feitos)) return "";
+  const t = totais(feitos);
+  const periodo = feitos.periodo || "2022–2026";
+  const inv = feitos.investimentos || {};
+  const origem = feitos.origem_argumentos === "llm"
+    ? "Argumentos preparados para a sua cidade:"
+    : "Argumentos com os números oficiais da cidade:";
+
+  const funcoes = Object.entries(inv.top_funcoes || {}).slice(0, 2)
+    .map(([f, v]) => `${nomeFuncao(f)} (${fmtMi(v)})`).join(" e ");
+  const anos = Object.entries(inv.por_ano || {}).filter(([, v]) => v > 0);
+  const porAno = anos.length > 1 ? " · " + anos.map(([a, v]) => `${esc(a)}: ${fmtMi(v)}`).join(" · ") : "";
+
+  const args = (feitos.argumentos || []).filter((a) => !ehDoPT(a));
+  const linha = (a) => `<li>${esc(a)}</li>`;
+
+  const numeros = [
+    t.inv > 0 ? `<div class="n largo"><div class="v">${fmtMi(t.inv)}</div><div class="l">investimentos da União na cidade${porAno}</div></div>` : "",
+    funcoes ? `<div class="n largo"><div class="l">onde mais entrou: <b>${esc(funcoes)}</b></div></div>` : "",
+    t.em > 0 ? `<div class="n"><div class="v">${fmtMi(t.em)}</div><div class="l">emendas parlamentares pagas</div><span class="ficha">STN · Tesouro</span></div>` : "",
+    t.pt > 0 ? `<div class="n lula"><div class="v">${fmtMi(t.pt)}</div><div class="l">de autoria do PT</div><span class="ficha">partido do autor · Portal da Transparência</span></div>` : "",
+  ].join("");
+
+  return `
+  <section class="cartaz feitos rasgo-topo rasgo-baixo torto-b" aria-labelledby="feitosT">
+    <h2 id="feitosT" tabindex="-1">A União na sua cidade</h2>
+    <p class="sub">O que chegou de Brasília em ${esc(periodo)} — números oficiais do Tesouro Nacional.</p>
+    <div class="numeros meia-tom">${numeros}</div>
+    ${t.pt > 0 ? `<p class="nota-pt">As emendas do PT viraram ${fmtMi(t.pt)} aqui — dinheiro que vira obra, posto de saúde e merenda.</p>` : ""}
+    ${args.length ? `
+    <h3>Na conversa — leve na boca e no zap</h3>
+    <p class="sub">${esc(origem)}</p>
+    <ul class="acoes conversa">${args.slice(0, 3).map(linha).join("")}</ul>
+    ${args.length > 3 ? `<details class="mais-args"><summary>mais ${args.length - 3 === 1 ? "1 argumento" : fmt(args.length - 3) + " argumentos"}</summary><ul class="acoes conversa">${args.slice(3).map(linha).join("")}</ul></details>` : ""}` : ""}
+    <p class="proc"><span class="ficha">Fonte: Tesouro Transparente / STN · ${esc(periodo)}</span>${t.pt > 0 ? `<span class="ficha">Partido do autor: Portal da Transparência</span>` : ""}</p>
+    <div class="botoes"><button type="button" class="btn tinta" data-zap="uniao">Mandar no zap</button></div>
+  </section>`;
+}
+
+/* ---------- textos do "Mandar no zap" ---------- */
+export function textoZapCidade(c) {
+  const r = c.resumo;
+  const v = c.alvos && c.alvos.virar ? c.alvos.virar.length : 0;
+  return `${c.nome}-${c.uf}: Lula ${pct(r.p_lula)} × ${B} ${pct(r.p_flavio)} nos votos válidos` +
+    (r.p_abst != null ? ` · abstenção ${pct(r.p_abst)}` : "") +
+    (v ? ` · ${plural(v, "bairro", "bairros")} pra virar` : "") +
+    ".\n\nConfira o seu bairro:";
+}
+
+export function textoZapUniao(c) {
+  const f = c.feitos;
+  if (!f) return textoZapCidade(c);
+  const t = totais(f);
+  const primeiro = (f.argumentos || []).find((a) => !ehDoPT(a)) || "";
+  return `Na sua cidade (${c.nome}-${c.uf}), a União investiu ${fmtMi(t.inv)} e chegaram ${fmtMi(t.em)} em emendas parlamentares` +
+    (t.pt > 0 ? ` — ${fmtMi(t.pt)} delas de autoria do PT` : "") + `. ${primeiro}`.trimEnd() + "\n\nConfira:";
+}

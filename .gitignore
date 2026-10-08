@@ -5,3 +5,5 @@ resultados/
 __pycache__/
 *.pyc
 malha_*/
+.DS_Store
+*.tmp

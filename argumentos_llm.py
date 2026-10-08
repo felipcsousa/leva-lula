@@ -26,7 +26,9 @@ SAIDA = RAIZ / "dados_api" / "argumentos_llm.json"
 ESTADO = RAIZ / "dados_api" / "argumentos_llm.estado.json"
 
 ROUTER = os.environ.get("ROUTER_BASE", "http://localhost:20128/v1")
-KEY = os.environ.get("ROUTER_KEY", "REDACTED_API_KEY")
+KEY = os.environ.get("ROUTER_KEY")
+if not KEY:
+    sys.exit("Defina a variável de ambiente ROUTER_KEY (chave do roteador de LLM) antes de rodar este script.")
 MODELO = os.environ.get("ROUTER_MODELO", "minimax/MiniMax-M3")
 CONCORRENCIA = int(os.environ.get("CONCORRENCIA", "2"))
 

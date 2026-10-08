@@ -8,17 +8,24 @@ fica em dados_api/ FORA da raiz web: o front nunca baixa tudo, só o que pedir.
 
   ./.venv/bin/uvicorn servidor:app --host 0.0.0.0 --port 8000
 """
+import html as html_lib
 import json
+import logging
+import math
+import os
 import re
+import threading
 import time
 import unicodedata
 from collections import defaultdict, deque
-from functools import lru_cache
 from pathlib import Path
 from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+import diagnostico as dg
 
 RAIZ = Path(__file__).resolve().parent
 DADOS = RAIZ / "dados_api"
@@ -27,11 +34,21 @@ SITE = RAIZ / "site"
 UFES = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split()
 PREFIXO_IBGE_UF = {"12": "AC", "27": "AL", "16": "AP", "13": "AM", "29": "BA", "23": "CE",
                    "53": "DF", "32": "ES", "52": "GO", "21": "MA", "31": "MG", "50": "MS",
-                   "51": "MT", "15": "PA", "25": "PB", "26": "PE", "22": "PI", "33": "RJ",
+                   "51": "MT", "15": "PA", "25": "PB", "26": "PE", "22": "PI", "41": "PR", "33": "RJ",
                    "24": "RN", "11": "RO", "14": "RR", "43": "RS", "42": "SC", "28": "SE",
                    "35": "SP", "17": "TO"}
 
+RE_CD = re.compile(r"^\d{7}$")
+RE_G = re.compile(r"^[A-Za-z0-9:]{1,24}$")
+
+log = logging.getLogger("levalula")
 app = FastAPI(title="Leva Lula", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.exception_handler(Exception)
+async def erro_interno(request: Request, exc: Exception):
+    log.exception("erro inesperado em %s", request.url.path)
+    return JSONResponse({"detail": "Erro interno."}, status_code=500)
 
 
 def norm(s):
@@ -40,30 +57,72 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip().upper()
 
 
-# ---------------------------------------------------------------- dados (lado servidor)
-_indice = json.loads((DADOS / "indice.json").read_text(encoding="utf-8"))
-_indice_norm = defaultdict(list)  # nome normalizado -> [(nome exibido, {uf,cd,norm}), ...]
-for nm, v in _indice.items():
-    _indice_norm[norm(nm)].append((nm, v))
+# ---------------------------------------------------------------- arquivos "vivos"
+class Vivo:
+    """Cache de JSON em disco com recarga por mtime (o pipeline/LLM escreve por cima)."""
 
-_uf_cache = {}
-_arquivos_vivos = {}
+    def __init__(self):
+        self._d = {}  # Path -> (mtime_ns, valor)
+        self._ruins = {}  # Path -> mtime_ns de um arquivo ilegível (não relê até o mtime mudar)
+        self._lock = threading.Lock()
+
+    def peek(self, path: Path):
+        """Valor já em cache, sem tocar no disco."""
+        item = self._d.get(path)
+        return item[1] if item else None
+
+    def get(self, path: Path, transform=None):
+        """None se o arquivo não existe (ou nunca foi legível); se o JSON for pego no meio
+        de uma escrita, mantém a versão anterior até o próximo mtime."""
+        try:
+            mtime = path.stat().st_mtime_ns
+        except OSError:
+            self._d.pop(path, None)
+            self._ruins.pop(path, None)
+            return None
+        item = self._d.get(path)
+        if item and item[0] == mtime:
+            return item[1]
+        if self._ruins.get(path) == mtime:
+            return item[1] if item else None
+        with self._lock:
+            item = self._d.get(path)
+            if item and item[0] == mtime:
+                return item[1]
+            try:
+                bruto = json.loads(path.read_text(encoding="utf-8"))
+                valor = transform(bruto) if transform else bruto
+            except (ValueError, OSError):  # JSONDecodeError e UnicodeDecodeError são ValueError
+                self._ruins[path] = mtime
+                return item[1] if item else None
+            self._ruins.pop(path, None)
+            self._d[path] = (mtime, valor)
+            return valor
+
+
+_vivo = Vivo()
 
 
 def _json_vivo(nome: str):
-    """Carrega JSON de dados_api uma vez; recarrega se o arquivo mudar (o LLM escreve por cima)."""
-    p = DADOS / nome
-    if not p.exists():
-        return None
-    mtime = p.stat().st_mtime
-    if _arquivos_vivos.get(nome, (None, None))[0] != mtime:
-        try:
-            _arquivos_vivos[nome] = (mtime, json.loads(p.read_text(encoding="utf-8")))
-        except json.JSONDecodeError:
-            return _arquivos_vivos.get(nome, (None, None))[1]  # pego em escrita: usa o anterior
-    return _arquivos_vivos[nome][1]
+    return _vivo.get(DADOS / nome)
 
 
+# ---------------------------------------------------------------- índice de cidades
+def _monta_indice(bruto):
+    if isinstance(bruto, dict) and bruto.get("v") == 2 and isinstance(bruto.get("cidades"), list):
+        lista = [(c["nome"], c["uf"], c["cd"], c.get("aptos")) for c in bruto["cidades"]]
+    else:  # formato antigo {nome: {uf, cd, norm}} (sem aptos)
+        lista = [(nm, v["uf"], v["cd"], None) for nm, v in bruto.items()]
+    itens = [{"nome": nm, "uf": uf, "cd": cd, "norm": norm(nm), "aptos": ap if isinstance(ap, int) else 0}
+             for nm, uf, cd, ap in lista]
+    return {"itens": itens, "por_cd": {i["cd"]: (i["nome"], i["uf"]) for i in itens}}
+
+
+def indice():
+    return _vivo.get(DADOS / "indice.json", _monta_indice) or {"itens": [], "por_cd": {}}
+
+
+# ---------------------------------------------------------------- feitos
 def feitos_de(cd: str):
     feitos = _json_vivo("feitos.json")
     if not feitos:
@@ -92,13 +151,83 @@ def feitos_de(cd: str):
             "fonte": feitos.get("fonte"), "periodo": feitos.get("periodo")}
 
 
+# ---------------------------------------------------------------- dados por UF
+def _monta_uf(bruto):
+    por_mun, por_g = defaultdict(list), {}
+    for b in bruto.get("bairro", []):
+        por_mun[b["mun"]].append(b)
+        por_g[(b["mun"], b["g"])] = b
+    return {"municipio": bruto.get("municipio", {}), "por_mun": dict(por_mun), "por_g": por_g,
+            "cidades": {}}  # cidades: memo por cd (descartado junto com a UF quando o arquivo muda)
+
+
 def dados_uf(uf):
-    if uf not in _uf_cache:
-        p = DADOS / f"{uf}.json"
-        if not p.exists():
-            raise HTTPException(404, f"UF {uf} sem dados")
-        _uf_cache[uf] = json.loads(p.read_text(encoding="utf-8"))
-    return _uf_cache[uf]
+    p = DADOS / f"{uf}.json"
+    if uf not in UFES or not p.exists():
+        raise HTTPException(404, f"UF {uf} sem dados")
+    d = _vivo.get(p, _monta_uf)
+    if d is None:
+        raise HTTPException(503, "Dados temporariamente indisponíveis — tenta de novo em instantes.")
+    return d
+
+
+def uf_de(cd):
+    return PREFIXO_IBGE_UF.get(cd[:2])
+
+
+def _dados_ou_none(cd):
+    uf = uf_de(cd)
+    if not uf:
+        return None
+    try:
+        return dados_uf(uf)
+    except HTTPException:
+        return None
+
+
+def mapa_de(cd):
+    uf = uf_de(cd)
+    if not uf:
+        return None
+    m = _vivo.get(DADOS / "mapa" / f"{uf}.json")
+    return m.get(cd) if isinstance(m, dict) else None
+
+
+# ---------------------------------------------------------------- montagem das respostas
+def resumo_bairro(b, mun):
+    return {"g": b["g"], "nome": dg.nome_exibicao(b), "rural": b.get("rural"), "renda": b.get("renda"),
+            "faixa": b.get("faixa"), "lula": b.get("lula"), "flavio": b.get("flavio"),
+            "p_lula": b.get("p_lula"), "p_flavio": b.get("p_flavio"), "aptos": b.get("aptos"),
+            "abst": b.get("abst"), "p_abst": b.get("p_abst"), "tipo": dg.tipo_de(b, mun)}
+
+
+def completo_bairro(b, mun):
+    return {**resumo_bairro(b, mun), "validos": b.get("validos"), "v22": b.get("v22"),
+            "diag": dg.diagnosticar(b, mun)}
+
+
+def nome_cidade(cd, reserva=None):
+    """(nome, uf) pelo índice; sem ele, o nome de reserva (ex.: ViaCEP) ou o próprio código."""
+    achado = indice()["por_cd"].get(cd)
+    if achado:
+        return achado
+    return (reserva or cd), uf_de(cd)
+
+
+def montar_cidade(cd, d, nome_reserva=None):
+    mun = d["municipio"].get(cd)
+    if not mun:
+        return None
+    base = d["cidades"].get(cd)
+    if base is None:
+        brs = d["por_mun"].get(cd, [])
+        base = {"resumo": {k: v for k, v in mun.items() if k != "bairros"},
+                "bairros": [resumo_bairro(b, mun) for b in brs],
+                "alvos": dg.alvos(brs, mun)}
+        d["cidades"][cd] = base
+    nome, uf = nome_cidade(cd, nome_reserva)
+    return {"cd": cd, "nome": nome, "uf": uf, **base, "feitos": feitos_de(cd),
+            "tem_mapa": mapa_de(cd) is not None}
 
 
 def similar(a, b):
@@ -142,30 +271,105 @@ def achar_bairro(bairros, nome_cep):
     return None, None
 
 
-@lru_cache(maxsize=8192)
-def viacep(cep: str):
+# ---------------------------------------------------------------- ViaCEP (cache só de respostas confirmadas)
+class ViaCepIndisponivel(Exception):
+    """Falha de rede/timeout/resposta inválida: não deve ser cacheada."""
+
+
+VIACEP_TTL = 24 * 3600
+VIACEP_MAX = 8000
+_viacep_cache = {}  # cep -> (timestamp, resposta)
+_viacep_lock = threading.Lock()
+
+
+def _viacep_busca(cep: str):
     req = UrlRequest(f"https://viacep.com.br/ws/{cep}/json/", headers={"User-Agent": "levalula/1.0"})
     try:
         with urlopen(req, timeout=10) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except Exception:
-        return {"erro": True}
+            dados = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        raise ViaCepIndisponivel(str(e)) from e
+    if not isinstance(dados, dict):
+        raise ViaCepIndisponivel("resposta inesperada")
+    return dados
+
+
+def viacep(cep: str):
+    """Resposta do ViaCEP (dict; {"erro": ...} = CEP inexistente confirmado).
+    Levanta ViaCepIndisponivel em falha de rede — e nunca cacheia falhas."""
+    agora = time.time()
+    with _viacep_lock:
+        hit = _viacep_cache.get(cep)
+        if hit and agora - hit[0] < VIACEP_TTL:
+            return hit[1]
+    dados = _viacep_busca(cep)
+    if not dados.get("erro") and not dados.get("cep"):
+        raise ViaCepIndisponivel("resposta sem CEP")
+    with _viacep_lock:
+        if len(_viacep_cache) >= VIACEP_MAX:
+            vencidos = [k for k, (t, _) in _viacep_cache.items() if agora - t >= VIACEP_TTL]
+            for k in vencidos:
+                del _viacep_cache[k]
+            while len(_viacep_cache) >= VIACEP_MAX:  # ainda cheio: descarta o mais antigo
+                del _viacep_cache[next(iter(_viacep_cache))]
+        _viacep_cache[cep] = (agora, dados)
+    return dados
 
 
 # ---------------------------------------------------------------- rate limit simples
 _JANELAS = defaultdict(deque)
-LIMITE = 60  # requisições por minuto por IP
+_limite_lock = threading.Lock()
+_limite_varrido = [0.0]
+LIMITE = 120  # requisições por minuto por IP
+JANELA = 60
+
+
+LIMITE_CHAVES = 50_000
+
+
+def ip_de(request: Request):
+    # Usa o ÚLTIMO valor de X-Forwarded-For: é o que o proxy mais próximo acrescentou (o primeiro
+    # é forjável pelo cliente). Quantos saltos são confiáveis depende do proxy da hospedagem:
+    # com mais de um proxy na frente, ajuste para o N-ésimo valor a partir do fim.
+    xff = request.headers.get("x-forwarded-for")
+    if xff:
+        ultimo = xff.split(",")[-1].strip()[:64]
+        if ultimo:
+            return ultimo
+    return (request.client.host if request.client else "?")[:64]
+
+
+def _varre_janelas(agora):
+    for k in [k for k, j in _JANELAS.items() if not j or agora - j[-1] > JANELA]:
+        del _JANELAS[k]
 
 
 def limite(request: Request):
-    ip = request.client.host if request.client else "?"
+    ip = ip_de(request)
     agora = time.time()
-    j = _JANELAS[ip]
-    while j and agora - j[0] > 60:
-        j.popleft()
-    if len(j) >= LIMITE:
-        raise HTTPException(429, "Muitas consultas — aguarde um minuto.")
-    j.append(agora)
+    with _limite_lock:
+        if agora - _limite_varrido[0] > JANELA:  # limpa IPs sem requisição recente
+            _limite_varrido[0] = agora
+            _varre_janelas(agora)
+        if ip not in _JANELAS and len(_JANELAS) >= LIMITE_CHAVES:
+            _varre_janelas(agora)
+            if len(_JANELAS) >= LIMITE_CHAVES:  # ainda cheio: descarta as mais antigas
+                antigas = sorted(_JANELAS, key=lambda k: _JANELAS[k][-1] if _JANELAS[k] else 0)
+                for k in antigas[:max(1, LIMITE_CHAVES // 10)]:
+                    del _JANELAS[k]
+        j = _JANELAS[ip]
+        while j and agora - j[0] > JANELA:
+            j.popleft()
+        if len(j) >= LIMITE:
+            raise HTTPException(429, "Muitas consultas — aguarde um minuto.")
+        j.append(agora)
+
+
+def _exige_cd(cd):
+    if not RE_CD.match(cd or ""):
+        raise HTTPException(400, "Código IBGE deve ter 7 dígitos.")
+    if not uf_de(cd):
+        raise HTTPException(404, "Código fora da área coberta.")
 
 
 # ---------------------------------------------------------------- API
@@ -175,22 +379,18 @@ def cidades(request: Request, q: str = ""):
     alvo = norm(q)
     if len(alvo) < 3:
         return {"cidades": []}
-    def peso(item):
-        try:
-            return dados_uf(item[1]["uf"])["municipio"].get(item[1]["cd"], {}).get("aptos", 0) or 0
-        except Exception:
-            return 0
 
-    começam, contêm = [], []
-    for chave, itens in _indice_norm.items():
-        if chave.startswith(alvo):
-            começam.extend((nm, v) for nm, v in itens)
-        elif alvo in chave:
-            contêm.extend((nm, v) for nm, v in itens)
-    começam.sort(key=peso, reverse=True)
-    contêm.sort(key=peso, reverse=True)
-    out = [{"nome": nm, **v} for nm, v in (começam + contêm)[:8]]
-    return {"cidades": out}
+    achados = []
+    for it in indice()["itens"]:
+        if it["norm"] == alvo:
+            achados.append((0, it))
+        elif it["norm"].startswith(alvo):
+            achados.append((1, it))
+        elif alvo in it["norm"]:
+            achados.append((2, it))
+    # determinístico: grupo (exato, começa, contém) > aptos decrescente > nome > UF
+    achados.sort(key=lambda r: (r[0], -r[1]["aptos"], r[1]["norm"], r[1]["uf"]))
+    return {"cidades": [{"nome": it["nome"], "uf": it["uf"], "cd": it["cd"]} for _, it in achados[:8]]}
 
 
 @app.get("/api/cep/{cep}")
@@ -199,38 +399,173 @@ def por_cep(cep: str, request: Request):
     cep = re.sub(r"\D", "", cep)
     if len(cep) != 8:
         raise HTTPException(400, "CEP deve ter 8 dígitos.")
-    end = viacep(cep)
+    try:
+        end = viacep(cep)
+    except ViaCepIndisponivel:
+        raise HTTPException(503, "Não consegui consultar o CEP agora — tenta de novo em instantes.")
     if end.get("erro"):
         raise HTTPException(404, "CEP não encontrado.")
-    uf = end.get("uf", "")
+    endereco = {k: end.get(k) or "" for k in ("logradouro", "bairro", "localidade", "uf")}
     cd = (end.get("ibge") or "")[:7]
-    if uf not in UFES or not cd:
-        raise HTTPException(404, "CEP fora da área coberta.")
-    d = dados_uf(uf)
-    mun = d["municipio"].get(cd)
-    bairros = [b for b in d["bairro"] if b["mun"] == cd]
-    bairro, como = achar_bairro(bairros, end.get("bairro", ""))
-    return {"cep": cep, "endereco": end, "municipio": mun, "cdMunicipio": cd,
-            "bairro": bairro, "casamento": como, "bairros": bairros,
-            "feitos": feitos_de(cd)}
+    d = _dados_ou_none(cd) if RE_CD.match(cd) and endereco["uf"] in UFES else None
+    cidade = montar_cidade(cd, d, endereco["localidade"]) if d else None
+    bairro, como = None, None
+    if cidade:
+        mun = d["municipio"][cd]
+        achado, como = achar_bairro(d["por_mun"].get(cd, []), endereco["bairro"])
+        bairro = completo_bairro(achado, mun) if achado else None
+    return {"endereco": endereco, "cidade": cidade, "bairro": bairro, "casamento": como}
 
 
 @app.get("/api/municipio/{codigo}")
 def municipio(codigo: str, request: Request):
     limite(request)
     codigo = re.sub(r"\D", "", codigo)
-    if len(codigo) != 7:
-        raise HTTPException(400, "Código IBGE deve ter 7 dígitos.")
-    uf = PREFIXO_IBGE_UF.get(codigo[:2])
-    if not uf:
-        raise HTTPException(404, "Código fora da área coberta.")
-    d = dados_uf(uf)
-    mun = d["municipio"].get(codigo)
-    if not mun:
+    _exige_cd(codigo)
+    cidade = montar_cidade(codigo, dados_uf(uf_de(codigo)))
+    if not cidade:
         raise HTTPException(404, "Município sem dados.")
-    bairros = [b for b in d["bairro"] if b["mun"] == codigo]
-    return {"municipio": mun, "cdMunicipio": codigo, "uf": uf, "bairros": bairros,
-            "feitos": feitos_de(codigo)}
+    return {"cidade": cidade}
+
+
+@app.get("/api/bairro/{cd}/{g}")
+def bairro(cd: str, g: str, request: Request):
+    limite(request)
+    _exige_cd(cd)
+    if not RE_G.match(g):
+        raise HTTPException(400, "Código de bairro inválido.")
+    d = dados_uf(uf_de(cd))
+    b = d["por_g"].get((cd, g))
+    if not b:
+        raise HTTPException(404, "Bairro sem dados.")
+    return {"bairro": completo_bairro(b, d["municipio"].get(cd, {}))}
+
+
+@app.get("/api/mapa/{cd}")
+def mapa(cd: str, request: Request):
+    limite(request)
+    _exige_cd(cd)
+    m = mapa_de(cd)
+    if m is None:
+        raise HTTPException(404, "Mapa indisponível para este município.")
+    return m
+
+
+# ---------------------------------------------------------------- páginas compartilháveis (/b, /c)
+_index_cache = [None, None]  # [mtime_ns, texto]
+
+
+def _index_html():
+    p = SITE / "index.html"
+    mt = p.stat().st_mtime_ns
+    if _index_cache[0] != mt:
+        _index_cache[:] = [mt, p.read_text(encoding="utf-8")]
+    return _index_cache[1]
+
+
+def _edita_meta(doc, atributo, valor, novo_conteudo):
+    """Troca o content= da <meta> cujo `atributo` (name/property) vale `valor`. `novo_conteudo` é uma
+    string ou uma função (conteudo_atual) -> string|None (None = não mexe). Sem a tag, não faz nada."""
+    tag = re.compile(r"<meta\b[^>]*?\b%s\s*=\s*([\"'])%s\1[^>]*>" % (atributo, re.escape(valor)), re.I)
+    attr = re.compile(r"(\bcontent\s*=\s*)([\"'])(.*?)\2", re.I | re.S)
+
+    def sub_tag(m):
+        t = m.group(0)
+        am = attr.search(t)
+        if not am:
+            return t
+        novo = novo_conteudo(html_lib.unescape(am.group(3))) if callable(novo_conteudo) else novo_conteudo
+        if novo is None:
+            return t
+        return t[:am.start()] + f'{am.group(1)}"{html_lib.escape(novo, quote=True)}"' + t[am.end():]
+    return tag.sub(sub_tag, doc, count=1)
+
+
+def _origem_publica(request: Request):
+    """Origem pública do site: PUBLIC_URL, senão X-Forwarded-Proto/Host, senão request.base_url."""
+    fixa = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+    if fixa:
+        return fixa
+    host = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+    if host:
+        proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip() or request.url.scheme
+        return f"{proto}://{host}"
+    return str(request.base_url).rstrip("/")
+
+
+def _pagina_com_meta(request, titulo, descricao):
+    origem = _origem_publica(request)
+    doc = _index_html()
+    doc = re.sub(r"(<title\b[^>]*>).*?(</title>)", lambda m: m.group(1) + html_lib.escape(titulo) + m.group(2),
+                 doc, count=1, flags=re.I | re.S)
+    doc = _edita_meta(doc, "name", "description", descricao)
+    doc = _edita_meta(doc, "property", "og:title", titulo)
+    doc = _edita_meta(doc, "property", "og:description", descricao)
+    doc = _edita_meta(doc, "property", "og:image",
+                      lambda atual: None if not atual or re.match(r"(?i)https?://", atual)
+                      else f"{origem}/{atual.lstrip('/')}")
+    doc = _edita_meta(doc, "property", "og:url", f"{origem}{request.url.path}")
+    return HTMLResponse(doc)
+
+
+def _pct_int(x):
+    """Percentual inteiro, metade para cima (25,5 -> 26), sem o arredondamento bancário do round()."""
+    return "—" if x is None else f"{math.floor(x + 0.5)}%"
+
+
+def _titulo(local, p_lula, p_flavio):
+    return f"{local} — Lula {_pct_int(p_lula)} × {dg.CANDIDATO} {_pct_int(p_flavio)} | Leva Lula"
+
+
+def _plural(n, singular, plural):
+    return f"{n} {singular if n == 1 else plural}"
+
+
+@app.api_route("/b/{cd}/{g}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_bairro(cd: str, g: str, request: Request):
+    if not (RE_CD.match(cd) and RE_G.match(g)):
+        raise HTTPException(404, "Página não encontrada.")
+    try:
+        d = _dados_ou_none(cd)
+        b = d["por_g"].get((cd, g)) if d else None
+        if b:
+            nome, uf = nome_cidade(cd)
+            diag = dg.diagnosticar(b, d["municipio"].get(cd, {}))
+            local = f"{dg.nome_exibicao(b)}, {nome}/{uf}"
+            desc = (f"{diag['rotulo']}: {local}. Lula {dg.pct(b.get('p_lula'))} × {dg.CANDIDATO} "
+                    f"{dg.pct(b.get('p_flavio'))}; abstenção de {dg.pct(b.get('p_abst'))} "
+                    f"({dg.fmt(b.get('abst'))} eleitores em casa). Veja o diagnóstico e o que fazer.")
+            return _pagina_com_meta(request, _titulo(local, b.get("p_lula"), b.get("p_flavio")), desc)
+    except Exception:
+        log.exception("falha ao montar meta de /b/%s/%s", cd, g)
+    return HTMLResponse(_index_html())
+
+
+@app.api_route("/c/{cd}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_cidade(cd: str, request: Request):
+    if not RE_CD.match(cd):
+        raise HTTPException(404, "Página não encontrada.")
+    try:
+        d = _dados_ou_none(cd)
+        mun = d["municipio"].get(cd) if d else None
+        if mun:
+            nome, uf = nome_cidade(cd)
+            al = montar_cidade(cd, d)["alvos"]
+            local = f"{nome}/{uf}"
+            desc = (f"Mapa de bairros de {local}: Lula {dg.pct(mun.get('p_lula'))} × {dg.CANDIDATO} "
+                    f"{dg.pct(mun.get('p_flavio'))}, abstenção de {dg.pct(mun.get('p_abst'))}.")
+            partes = []
+            if al["virar"]:
+                n = len(al["virar"])
+                partes.append(_plural(n, "bairro popular", "bairros populares") + " pra virar")
+            if al["urna"]:
+                partes.append(_plural(len(al["urna"]), "bairro", "bairros") + " pra levar à urna")
+            if partes:
+                desc += " " + " e ".join(partes) + "."
+            return _pagina_com_meta(request, _titulo(local, mun.get("p_lula"), mun.get("p_flavio")), desc)
+    except Exception:
+        log.exception("falha ao montar meta de /c/%s", cd)
+    return HTMLResponse(_index_html())
 
 
 # ---------------------------------------------------------------- site estático (por último)
@@ -238,7 +573,5 @@ app.mount("/", StaticFiles(directory=str(SITE), html=True), name="site")
 
 
 if __name__ == "__main__":
-    import os
-
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))

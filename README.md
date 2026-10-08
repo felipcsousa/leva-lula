@@ -101,3 +101,16 @@ Para cada local e bairro o script calcula também:
 
 E gera um segundo mapa (`mapa_abstencao_*.png`) destacando onde está a abstenção.
 Exemplo 2026: `./.venv/bin/python analise_bairro.py --uf MG --nome-municipio "UBERLÂNDIA" --municipio-ibge 3170206 --ano 2026 --turno 1`
+
+## Mapa dos bairros
+
+`mapa_bairros.py` gera `dados_api/mapa/{UF}.json` com os contornos dos grupos de bairro
+(projetados em um quadro de 1000 unidades, simplificados, prontos para `<path>` SVG com
+`fill-rule: evenodd`) e regrava `dados_api/indice.json` (`{"v":2,"cidades":[{nome,uf,cd}]}`).
+Requer `data/malha_setores/{UF}/` (extraída pelo `pipeline_brasil.py`) e `dados_api/{UF}.json`.
+
+```
+./.venv/bin/python mapa_bairros.py            # todas as UFs (~10 s com -j 4)
+./.venv/bin/python mapa_bairros.py MG SP -j 2 # só algumas UFs
+./.venv/bin/python mapa_bairros.py --indice   # só o índice de cidades
+```

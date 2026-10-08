@@ -357,26 +357,10 @@ for uf, blocos in resultado.items():
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     t(0, f"  {uf}: {len(muns)} municípios, {len(bairros)} bairros -> {uf}.json")
 
-# índice nome -> (uf, cd_mun) para busca no site
+# índice de cidades para busca no site: {"v":2,"cidades":[{"nome","uf","cd"}]}, uma entrada por
+# código IBGE presente em dados_api/{UF}.json (sem perder homônimos de UFs diferentes).
+# Nomes oficiais (NM_MUN da malha) vêm de mapa_bairros.gravar_indice; só regrava se cobrir >= 5.500.
 t(0, "índice de municípios para busca")
-cdmap = {}
-cdmap_path = DADOS / "indice_cdmap.json"
-if cdmap_path.exists():
-    cdmap = json.loads(cdmap_path.read_text(encoding="utf-8"))
-nomes_mun = {}
-for uf in UFES:
-    p = DADOS / f"eleitorado_local_votacao_{ANO_N}_{uf}.csv"
-    if not p.exists():
-        continue
-    with open(p, encoding="latin-1") as f:
-        for row in csv.DictReader(f, delimiter=";"):
-            nm = row["NM_MUNICIPIO"]
-            nomes_mun.setdefault((uf, norm(nm)), nm)
-indice = {}
-for (uf, mnm), nm in nomes_mun.items():
-    cd = cdmap.get(f"{uf}|{mnm}")
-    if cd:
-        indice[nm] = {"uf": uf, "cd": cd, "norm": mnm}
-with open(SITE / "indice.json", "w", encoding="utf-8") as f:
-    json.dump(indice, f, ensure_ascii=False, separators=(",", ":"))
-t(0, f"fim: {len(indice)} municípios indexados")
+import mapa_bairros
+_idx = mapa_bairros.gravar_indice()
+t(0, f"fim: {len(_idx['cidades']) if _idx else 0} municípios indexados")

@@ -11,6 +11,7 @@ de rua, vermelho/preto (definida via fluxo impeccable; ver PRODUCT.md).
 cd ~/Projetos/eleicoes-por-bairro
 ./.venv/bin/uvicorn servidor:app --host 127.0.0.1 --port 8000
 # abra http://localhost:8000
+./.venv/bin/pip install -r requirements-dev.txt   # só para os testes
 ```
 
 O servidor entrega o site (pasta `site/`) **e** a API de consultas.
@@ -22,13 +23,19 @@ Por isso:
 
 - Os JSONs agregados ficam em `dados_api/` — **fora** da raiz web; tentar
   `GET /dados_api/...` ou `GET /data/...` devolve 404.
-- O front só fala com três endpoints, que respondem **apenas o município
-  consultado**:
-  - `GET /api/cep/{cep}` — resolve ViaCEP no servidor, casa o bairro
-    (exato → nome TSE → similaridade) e devolve bairro + município.
+- O front só fala com a API abaixo, que responde **apenas o município/bairro
+  consultado** (tipos: `BairroResumo`, `BairroCompleto` = resumo + `validos`,
+  `v22`, `diag`; `Cidade` = `cd, nome, uf, resumo, bairros[], alvos{virar,urna}, feitos, tem_mapa`):
+  - `GET /api/cep/{cep}` — ViaCEP no servidor → `{endereco, cidade, bairro, casamento}`
+    (`casamento`: exato → tse → similar). CEP inexistente = 404; ViaCEP fora do ar = 503.
   - `GET /api/cidades?q=` — até 8 cidades para o autocomplete.
-  - `GET /api/municipio/{codigo-ibge-7}` — município + bairros.
-- Rate limit simples em memória (60 req/min por IP), sem docs/OpenAPI expostos.
+  - `GET /api/municipio/{cd}` — `{cidade}`.
+  - `GET /api/bairro/{cd}/{g}` — `{bairro}` (com diagnóstico: tipo, texto, ações, votos p/ virar).
+  - `GET /api/mapa/{cd}` — geometria SVG dos bairros (`dados_api/mapa/{UF}.json`); 404 se não houver.
+  - `GET /b/{cd}/{g}` e `GET /c/{cd}` — o `index.html` com título/description/og reescritos
+    para compartilhamento (sem rate limit; cd/g inexistente devolve o index intacto).
+- Rate limit em memória (120 req/min por IP; usa o 1º IP de `X-Forwarded-For`),
+  sem docs/OpenAPI expostos. Erros inesperados viram `{"detail": "Erro interno."}`.
 - Nota honesta: contra um crawler paciente que varra os 5.570 códigos IBGE
   não há defesa absoluta numa API pública — mas não existe mais "um arquivo
   com tudo" para baixar, e o limite de taxa torna varredura em massa lenta.
@@ -38,9 +45,14 @@ Por isso:
 
 ```
 servidor.py            # FastAPI: site estático + API + rate limit
+diagnostico.py         # diagnóstico por bairro (porte do JS) e alvos da cidade
+tests/                 # pytest (sem rede): ./.venv/bin/python -m pytest -q
 site/
-  index.html           # página única (identidade lambe-lambe)
-  app.js               # CEP/cidade → API → cartazes; autocomplete; diagnóstico
+  index.html           # casca da página (identidade lambe-lambe); o servidor reescreve título/og
+  estilo.css           # tokens em :root + todos os componentes
+  js/                  # módulos ES, sem build
+    main.js            # estado, rotas (/, /b/{cd}/{g}, /c/{cd}), eventos
+    api.js  busca.js  bairro.js  cidade.js  mapa.js  formato.js  rastro.js  movimento.js
 dados_api/             # JSONs por UF gerados pelo pipeline (FORA da raiz web)
   {UF}.json  indice.json
 ```
