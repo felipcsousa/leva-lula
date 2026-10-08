@@ -5,6 +5,9 @@
 
 const B = { nome: "Flávio Bolsonaro" };
 const $ = (s) => document.querySelector(s);
+const track = (evento, params = {}) => {
+  try { if (typeof gtag === "function") gtag("event", evento, params); } catch (e) { /* analytics nunca bloqueia */ }
+};
 const fmt = (n) => (n ?? 0).toLocaleString("pt-BR");
 const pct = (x) => (x == null ? "—" : x.toLocaleString("pt-BR") + "%");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -243,6 +246,11 @@ function posterMunicipio(mun, nmMun, uf, bairros, bairroConsultado) {
 $("#resultado").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-zap]");
   if (!btn) return;
+  const cartaz = btn.closest(".cartaz");
+  track("compartilhou_zap", {
+    tipo: cartaz && cartaz.querySelector(".bairro-nome") ? "bairro" : "uniao",
+    bairro: cartaz && cartaz.querySelector(".bairro-nome") ? cartaz.querySelector(".bairro-nome").innerText.trim() : "",
+  });
   const busca = new URLSearchParams(location.search).toString();
   const msg = (btn.dataset.zap || document.title) + (busca ? "\n\n" + location.origin + location.pathname + "?" + busca : "");
   window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
@@ -262,6 +270,7 @@ $("#resultado").addEventListener("change", (e) => {
   if (!chk) return;
   localStorage.setItem(chk.dataset.chave, chk.checked ? "1" : "0");
   chk.closest("li").classList.toggle("riscado", chk.checked);
+  track(chk.checked ? "acao_riscada" : "acao_desmarcada", { bairro: chk.dataset.chave });
 });
 
 const FETCH_OPTS = () => ({ signal: AbortSignal.timeout(25000) });
@@ -278,11 +287,14 @@ async function porCEP(cepBruto) {
     const r = await fetch(`/api/cep/${cep}`, FETCH_OPTS());
     if (!r.ok) {
       const e = await r.json().catch(() => ({}));
+      track("erro_cep", { cep: cep });
       $("#status").innerHTML = `<span class="etiqueta-erro">${esc(e.detail || "CEP não encontrado.")}</span> Confere o número e tenta de novo.`;
       return;
     }
     const d = await r.json();
     const nmMun = d.endereco.localidade, uf = d.endereco.uf;
+    track("consulta_cep", { cep: cep.replace("\D", ""), bairro: d.endereco.bairro || "", municipio: nmMun, uf,
+                            vencedor: d.bairro ? (d.bairro.p_lula > d.bairro.p_flavio ? "Lula" : d.bairro.p_flavio > d.bairro.p_lula ? "Flávio Bolsonaro" : "empate") : "", tem_feitos: !!d.feitos });
     $("#status").innerHTML = `CEP: ${esc(d.endereco.logradouro || "")} — ${esc(d.endereco.bairro || "sem bairro")}, ${esc(nmMun)}/${uf}`;
     if (!d.municipio) {
       mostrar(`<section class="cartaz torto-b"><h2>${esc(nmMun)} — ${uf}</h2><p class="sub">Ainda não temos dados desta cidade (município criado depois do Censo 2022, por exemplo).</p></section>`);
@@ -317,6 +329,7 @@ async function porMunicipio(cd, nm, uf) {
     const r = await fetch(`/api/municipio/${cd}`, FETCH_OPTS());
     if (!r.ok) { $("#status").innerHTML = `<span class="etiqueta-erro">Cidade sem dados.</span> Tenta pela busca por CEP.`; return; }
     const d = await r.json();
+    track("consulta_cidade", { municipio: nm, uf, vencedor: d.municipio ? (d.municipio.p_lula > d.municipio.p_flavio ? "Lula" : "Flávio Bolsonaro") : "" });
     $("#status").textContent = `${nm} — ${uf}`;
     history.replaceState(null, "", `?cidade=${encodeURIComponent(nm)}&uf=${uf}`);
     mostrar(posterFeitos(d.feitos, nm, uf) + posterMunicipio(d.municipio, nm, uf, d.bairros));
