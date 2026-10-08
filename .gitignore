@@ -1,0 +1,7 @@
+data/
+.venv/
+resultados/
+.impeccable/
+__pycache__/
+*.pyc
+malha_*/

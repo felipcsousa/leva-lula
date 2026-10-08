@@ -1,0 +1,17 @@
+# mantém fora da imagem: dados brutos (2,5 GB+), venv, artefatos de análise
+data/
+.venv/
+.impeccable/
+resultados/
+malha_*/
+**/__pycache__/
+*.zip
+*.csv
+analise_bairro.py
+pipeline_brasil.py
+PRODUCT.md
+DESIGN.md
+README.md
+site/README.md
+Dockerfile
+.dockerignore

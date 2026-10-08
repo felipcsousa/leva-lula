@@ -1,0 +1,5 @@
+# dependências dos scripts de análise local (pipeline_brasil.py, analise_bairro.py)
+pyshp>=2.3
+shapely>=2.0
+matplotlib>=3.8
+openpyxl>=3.1
