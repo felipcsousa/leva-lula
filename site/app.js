@@ -85,6 +85,9 @@ function posterBairro(b, mun, nmMun, uf) {
   const faixa = b.faixa ? `<span class="selo ${b.faixa === "BAIXA" ? "baixa" : "neutra"}">${b.faixa === "BAIXA" ? "renda baixa" : "renda " + (b.faixa === "MEDIA" ? "média" : b.faixa.toLowerCase())} na cidade</span>` : "";
   const tend = b.v22 && b.v22.lula != null
     ? `<p class="tend">Em 2022, neste mesmo bairro: Lula <b>${pct(b.v22.lula)}</b> × ${B.nome} <b>${pct(b.v22.flavio)}</b> · abstenção ${pct(b.v22.abst22)}</p>` : "";
+  const zapBairro = `${nome} (${nmMun}-${uf}): Lula ${pct(b.p_lula)} × ${B.nome} ${pct(b.p_flavio)} nos válidos` +
+    (b.p_abst != null ? ` · abstenção ${pct(b.p_abst)}` : "") +
+    (b.v22 && b.v22.lula != null ? ` · em 2022: Lula ${pct(b.v22.lula)}` : "");
   return `
   <section class="cartaz rasgo-topo manchete torto-a cola" aria-labelledby="nmBairro">
     <p class="lugar">${esc(nmMun)} — ${uf} ${faixa}</p>
@@ -107,6 +110,7 @@ function posterBairro(b, mun, nmMun, uf) {
     </section>
     <section class="cartaz rasgo-topo torto-a cola atraso-2" aria-label="O que fazer">
       <h3>O que fazer aqui</h3>
+      <p style="margin:0 0 10px"><button type="button" class="btn" data-zap="${esc(zapBairro + "\n\nConfira o seu bairro: ")}" style="padding:11px 18px 9px;font-size:14px">Mandar no zap</button></p>
       <ul class="acoes">${d.acoes.map((a, i) => {
         const chave = `ll:${b.mun}:${b.g}:${i}`;
         const feito = localStorage.getItem(chave) === "1";
@@ -134,6 +138,7 @@ function fmtMi(v) {
 }
 
 function posterFeitos(feitos, nmMun, uf) {
+  var _zapFeitos = "";
   if (!feitos) return "";
   const e = feitos.emendas || {}, i = feitos.investimentos || {}, pt = feitos.emendas_pt || {};
   const invTot = i.total_2022_2026 || 0;
@@ -158,7 +163,7 @@ function posterFeitos(feitos, nmMun, uf) {
     <div class="números meia-tom" style="margin-top:14px">
       ${invTot > 0 ? `<div class="n largo"><div class="v">${fmtMi(invTot)}</div><div class="l">investimentos da União na cidade · ${porAnoInv}</div></div>` : ""}
       ${funcoes ? `<div class="n largo"><div class="l" style="margin-top:0">onde mais entrou: <b style="color:var(--tinta)">${esc(funcoes)}</b></div></div>` : ""}
-      ${emTot > 0 ? `<div class="n"><div class="v">${fmtMi(emTot)}</div><div class="l">emendas parlamentares pagas</div><span class="ficha">TSE/STN</span></div>` : ""}
+      ${emTot > 0 ? `<div class="n"><div class="v">${fmtMi(emTot)}</div><div class="l">emendas parlamentares pagas</div><span class="ficha">STN · Tesouro</span></div>` : ""}
       ${ptTot > 0 ? `<div class="n lula"><div class="v">${fmtMi(ptTot)}</div><div class="l">de autoria do PT</div><span class="ficha">partido do autor · portal transparência</span></div>` : ""}
     </div>
     ${ptTot > 0 ? `<div class="pt-nota">As emendas do PT viraram ${fmtMi(ptTot)} aqui — dinheiro que vira obra, posta de saúde e merenda.</div>` : ""}`;
@@ -171,7 +176,7 @@ function posterFeitos(feitos, nmMun, uf) {
   }
   html += `
     <p style="margin-top:16px"><span class="ficha">Fonte: Tesouro Transparente / STN · ${esc(feitos.periodo || "2022–2026")}</span>${feitos.emendas_pt ? `<span class="ficha">Partido do autor: Portal da Transparência</span>` : ""}</p>
-    <p style="margin-top:12px"><button type="button" class="btn" id="btnZap" style="padding:11px 18px 9px;font-size:14px">Mandar no zap</button></p>
+    <p style="margin-top:12px"><button type="button" class="btn" data-zap="${esc(`Na sua cidade (${nmMun}-${uf}), a União investiu ${fmtMi(invTot)} e chegaram ${fmtMi(emTot)} em emendas parlamentares` + (ptTot > 0 ? ` — R$ ${(ptTot/1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1})} mi delas de autoria do PT` : "") + `. ${feitos.argumentos && feitos.argumentos.length ? feitos.argumentos[0] : ""}`)}" style="padding:11px 18px 9px;font-size:14px">Mandar no zap</button></p>
   </section>`;
   return html;
 }
@@ -222,7 +227,9 @@ function posterMunicipio(mun, nmMun, uf, bairros, bairroConsultado) {
   <section class="cartaz rasgo-baixo torto-b edital cola atraso-3" aria-labelledby="editalT">
     <h2 id="editalT">Mapeamento dos bairros — ${esc(nmMun)} / ${uf}</h2>
     <p class="aviso-mun">Cidade inteira: Lula ${pct(mun.p_lula)} × ${B.nome} ${pct(mun.p_flavio)} · abstenção ${pct(mun.p_abst)} (${fmt(mun.abst)} eleitores em casa)</p>
-    <h3>Bairros populares onde ${B.nome} ganhou — do mais fácil ao mais duro de virar</h3>
+    <h3>${bairroConsultadoObj && !converter.some((b) => b.nome === bairroConsultadoObj.nome)
+      ? "Seu bairro (marcado) e os alvos da cidade"
+      : "Bairros populares onde " + B.nome + " ganhou"} — do mais fácil ao mais duro de virar</h3>
     ${converter.length || bairroConsultadoObj
       ? tabelaEdital(converter, mun, bairroConsultado,
           bairroConsultadoObj && !converter.some((b) => b.nome === bairroConsultadoObj.nome) ? bairroConsultadoObj : null)
@@ -234,27 +241,11 @@ function posterMunicipio(mun, nmMun, uf, bairros, bairroConsultado) {
 }
 
 $("#resultado").addEventListener("click", (e) => {
-  const btn = e.target.closest("#btnZap");
+  const btn = e.target.closest("[data-zap]");
   if (!btn) return;
-  const cartaz = btn.closest(".cartaz");
-  const rotulados = [...cartaz.querySelectorAll(".n")].map((n) => {
-    const v = n.querySelector(".v")?.innerText.trim() || "";
-    const l = n.querySelector(".l")?.innerText.trim() || "";
-    return l && v ? `${l}: ${v}` : v;
-  }).filter(Boolean);
-  const local = cartaz.querySelector(".lugar")?.innerText.trim() || "";
-  const veredito = cartaz.querySelector(".carimbo")?.innerText.trim();
-  const primeiroArg = cartaz.querySelector(".acoes.conversa li")?.innerText.trim();
-  const nomeCartaz = cartaz.querySelector(".bairro-nome")?.innerText.trim() || cartaz.querySelector("h2")?.innerText.trim() || "Leva Lula";
-  const partes = [];
-  if (local) partes.push(local + ":");
-  if (veredito) partes.push(veredito);
-  if (rotulados.length) partes.push(rotulados.join(" · "));
-  if (primeiroArg) partes.push(primeiroArg);
   const busca = new URLSearchParams(location.search).toString();
-  const msg = partes.join("\n") + "\n\nConfira o seu bairro: " + location.origin + location.pathname + (busca ? "?" + busca : "");
-  const url = "https://wa.me/?text=" + encodeURIComponent(msg);
-  window.open(url, "_blank", "noopener");
+  const msg = (btn.dataset.zap || document.title) + (busca ? "\n\n" + location.origin + location.pathname + "?" + busca : "");
+  window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
 });
 
 function mostrar(html) {
@@ -327,11 +318,13 @@ async function porMunicipio(cd, nm, uf) {
     if (!r.ok) { $("#status").innerHTML = `<span class="etiqueta-erro">Cidade sem dados.</span> Tenta pela busca por CEP.`; return; }
     const d = await r.json();
     $("#status").textContent = `${nm} — ${uf}`;
+    history.replaceState(null, "", `?cidade=${encodeURIComponent(nm)}&uf=${uf}`);
     mostrar(posterFeitos(d.feitos, nm, uf) + posterMunicipio(d.municipio, nm, uf, d.bairros));
   } catch (e) {
     $("#status").innerHTML = `<span class="etiqueta-erro">Sem conexão com o servidor.</span> Tenta de novo em instantes.`;
   } finally {
     document.querySelector(".busca").classList.remove("colando");
+    $("#btn").disabled = false;
   }
 }
 
@@ -398,8 +391,10 @@ inpCidade.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowUp" && aberta) { e.preventDefault(); move(ac.pos < 0 ? lista.querySelectorAll("li:not(.sem)").length - 1 : ac.pos - 1); }
   else if (e.key === "Enter") {
     e.preventDefault();
-    if (aberta && ac.pos >= 0 && ac.itens[ac.pos]) { escolhe(ac.itens[ac.pos]); }
-    else if (aberta && ac.itens.length === 1) { escolhe(ac.itens[0]); }
+    if (aberta && ac.itens.length) {
+      if (ac.pos < 0) move(0);
+      escolhe(ac.itens[ac.pos]);
+    }
     else if (!aberta && inpCidade.value.trim().length >= 3) { porCidade(inpCidade.value.trim()); }
   }
   else if (e.key === "Escape") fechaLista();
@@ -457,5 +452,9 @@ addEventListener("scroll", () => {
   $("#btnTopo").classList.toggle("visivel", temResultado && longe);
 }, { passive: true });
 
-const cepParam = new URLSearchParams(location.search).get("cep");
+const params = new URLSearchParams(location.search);
+const cepParam = params.get("cep");
 if (cepParam) { $("#cep").value = cepParam; porCEP(cepParam); }
+else if (params.get("cidade")) {
+  porCidade(params.get("cidade"));
+}
