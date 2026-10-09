@@ -439,6 +439,13 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .carregando .espera{font:400 clamp(28px,7vw,48px)/1 var(--fonte-display); text-transform:uppercase; margin:.3em 0 .2em}
 .erro .botoes{margin-top:12px}
 
+/* ============ critério do ranking (cartaz fixo, fora da pilha) ============ */
+.criterio{margin-top:clamp(22px,4vw,38px)}
+.criterios{margin:0 0 4px; border-top:3px solid var(--tinta)}
+.criterios > div{padding:12px 0; border-bottom:2px dashed var(--risca)}
+.criterios dt{display:flex; align-items:center; gap:9px; font:400 clamp(18px,2.6vw,23px)/1.1 var(--fonte-display); letter-spacing:.015em; text-transform:uppercase}
+.criterios dd{margin:.4em 0 0; font-size:15px; line-height:1.55; max-width:68ch}
+
 /* ============ etiqueta de rodapé ============ */
 .leiaute-pe{max-width:1060px; margin:0 auto; padding:0 var(--gut) 70px}
 .etiqueta{
