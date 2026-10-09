@@ -260,10 +260,17 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .fato-l{margin-top:3px; font:800 11px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase; color:var(--tinta-2)}
 .fato-s{font:600 12px/1.25 var(--fonte-corpo); color:var(--tinta-2)}
 .fato .ficha{margin-top:5px}
-.tend{margin:8px 0 0; font-size:13px; line-height:1.45}
+.tend{margin:16px 0 0; font-size:13px; line-height:1.45}
 .placar-bloco .proc .ficha{letter-spacing:.02em}
 .tend .ficha{margin-left:2px}
 .tend .agora{color:var(--verm)}
+/* quem a gente perdeu: linha em destaque junto do bloco de 2022 (estimativa, sempre com a palavra) */
+.perdeu{margin:8px 0 0; padding:7px 12px 8px; background:var(--papel-3); border-left:5px solid var(--verm); font-size:14px; line-height:1.4; font-weight:600}
+.perdeu b{font-weight:800}
+.perdeu .agora{color:var(--verm)}
+.perdeu .ficha{margin-top:4px}
+.fb-queda{margin:6px 0 0; font-size:13px; line-height:1.4}
+.fb-queda b{color:var(--verm)}
 
 @media (min-width:760px){
   .manchete{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); column-gap:44px; align-items:start; align-content:start}
@@ -388,6 +395,7 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
   background:transparent; border:3px solid var(--tinta); border-bottom:none; margin-right:-3px; cursor:pointer;
 }
 .aba:last-child{margin-right:0}
+@media (max-width:420px){ .aba{font-size:11px; letter-spacing:.02em; padding:4px 2px} }
 .aba .aba-n{font:400 20px/1 var(--fonte-display); letter-spacing:0}
 .aba{position:relative; isolation:isolate}
 .aba::before{content:""; position:absolute; inset:0; z-index:-1; background:var(--tinta); transform:scaleY(0); transform-origin:50% 100%}
@@ -443,6 +451,7 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 /* ============ layout largo (760px) ============ */
 .duo{display:grid; gap:clamp(22px,4vw,38px)}
 .duo > .cartaz{margin-top:0}
+.duo-col{display:grid; gap:clamp(22px,4vw,38px); min-width:0; align-content:start}
 @media (min-width:760px){
   .duo.com-mapa{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:start}
   .numeros{grid-template-columns:repeat(2,1fr)}
@@ -568,4 +577,40 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
   .atalhos a{transition:transform .14s ease-out, background-color .14s}
   .atalhos a:hover, .atalhos a:focus-visible{transform:translateY(-3px) rotate(calc(var(--r) * -1.4))}
   .atalhos a:active{transform:translateY(1px) scale(.97) rotate(var(--r))}
+}
+
+
+/* ============ roteiro de conversa ============ */
+.roteiro h2{margin-bottom:6px}
+.rot-fixa{margin:.4em 0 14px; max-width:60ch; font-size:15px; line-height:1.5; font-weight:700}
+.rot-temas{display:flex; flex-wrap:wrap; gap:8px}
+.rot-tema-btn{
+  min-height:44px; padding:6px 12px; font:900 13px/1.1 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; cursor:pointer;
+  color:var(--tinta); background:var(--papel-3); border:3px solid var(--tinta); box-shadow:2px 3px 0 var(--tinta);
+}
+.rot-tema-btn[aria-expanded="true"]{color:var(--papel); background:var(--tinta); box-shadow:none; transform:translate(2px,3px)}
+.rot-papel{margin-top:16px; padding:14px 16px 16px; background:var(--papel-3); border:3px solid var(--tinta); position:relative}
+.rot-papel[hidden]{display:none}
+.rot-tema{margin:0 0 8px; font:400 clamp(20px,5vw,26px)/1.05 var(--fonte-display); text-transform:uppercase; letter-spacing:.02em}
+.rot-passos{list-style:none; margin:0; padding:0; counter-reset:passo}
+.rot-passos li{counter-increment:passo; position:relative; padding:9px 0 9px 40px; border-top:2px dashed var(--risca)}
+.rot-passos li:first-child{border-top:none}
+.rot-passos li::before{
+  content:counter(passo); position:absolute; left:0; top:9px; width:30px; height:30px; display:grid; place-items:center;
+  font:400 20px/1 var(--fonte-display); color:var(--papel); background:var(--tinta);
+}
+.rot-rot{display:block; font:900 11px/1.2 var(--fonte-corpo); letter-spacing:.07em; text-transform:uppercase; color:var(--verm)}
+.rot-passos p{margin:2px 0 0; font-size:15px; line-height:1.5}
+.rot-passos b{font-weight:800}
+.rot-passos .ficha{margin-left:2px}
+.rot-copiar{margin-top:12px}
+.rot-status{min-height:1.2em; margin:8px 0 0; font:800 12px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase; color:var(--tinta-2)}
+@media (prefers-reduced-motion:no-preference){
+  .rot-papel.colando{animation:colar-roteiro .42s cubic-bezier(.2,.85,.25,1.05) backwards}
+  @keyframes colar-roteiro{
+    from{opacity:0; transform:translateY(10px) rotate(-1.2deg); clip-path:inset(0 0 100% 0)}
+    to{opacity:1; transform:none; clip-path:inset(-20px -20px -40px -20px)}
+  }
+  .rot-tema-btn{transition:transform .12s ease-out, box-shadow .12s ease-out}
+  .rot-tema-btn:active{transform:translate(2px,3px); box-shadow:none}
 }

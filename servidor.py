@@ -198,7 +198,8 @@ def resumo_bairro(b, mun):
     return {"g": b["g"], "nome": dg.nome_exibicao(b), "rural": b.get("rural"), "renda": b.get("renda"),
             "faixa": b.get("faixa"), "lula": b.get("lula"), "flavio": b.get("flavio"),
             "p_lula": b.get("p_lula"), "p_flavio": b.get("p_flavio"), "aptos": b.get("aptos"),
-            "abst": b.get("abst"), "p_abst": b.get("p_abst"), "tipo": dg.tipo_de(b, mun)}
+            "abst": b.get("abst"), "p_abst": b.get("p_abst"), "tipo": dg.tipo_de(b, mun),
+            "queda": dg.queda_de(b), "perdidos": dg.perdidos_de(b)}
 
 
 def completo_bairro(b, mun):
@@ -557,7 +558,7 @@ def pagina_cidade(cd: str, request: Request):
             partes = []
             if al["virar"]:
                 n = len(al["virar"])
-                partes.append(_plural(n, "bairro popular", "bairros populares") + " pra virar")
+                partes.append(_plural(n, "bairro popular", "bairros populares") + " onde Lula pode virar")
             if al["urna"]:
                 partes.append(_plural(len(al["urna"]), "bairro", "bairros") + " pra levar à urna")
             if partes:
@@ -567,6 +568,16 @@ def pagina_cidade(cd: str, request: Request):
         log.exception("falha ao montar meta de /c/%s", cd)
     return HTMLResponse(_index_html())
 
+
+
+
+@app.get("/api/debug-bundle")
+def debug_bundle():
+    import os
+    p = Path(__file__).resolve().parent
+    d = p / "dados_api"
+    return {"raiz": str(p), "dados_api_existe": d.exists(),
+            "tem_feitos": (d / "feitos.json").exists(), "tem_argumentos": (d / "argumentos_llm.json").exists(), "n_arquivos": len(os.listdir(d)) if d.exists() else 0}
 
 # ---------------------------------------------------------------- site estático (por último)
 app.mount("/", StaticFiles(directory=str(SITE), html=True), name="site")

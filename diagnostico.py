@@ -10,12 +10,15 @@ Porte da função `diagnostico(b, mun)` que vivia em site/app.js, mais os filtro
 CANDIDATO = "Flávio Bolsonaro"
 
 ROTULOS = {
-    "virar": "Pra virar",
+    "virar": "Pra Lula virar",
     "urna": "Pra levar à urna",
     "base": "Base firme",
     "baixa": "Pouca prioridade",
     "sem_dado": "Sem dado suficiente",
 }
+
+# queda mínima (pontos percentuais de Lula desde 2022) para entrar na lista "Perdemos"
+QUEDA_MIN = 3.0
 
 # quanto acima da média da cidade a abstenção precisa estar para contar como "alta"
 FOLGA_ABST = 1.5
@@ -91,6 +94,34 @@ def dif_virada(b):
     return dif, (dif // 2 + 1 if flavio > lula else None)
 
 
+def queda_de(b):
+    """Pontos percentuais que Lula caiu desde 2022 (v22.lula − p_lula, 1 casa); negativo = subiu; None sem dado."""
+    v22 = b.get("v22") or {}
+    l22, l26 = v22.get("lula"), b.get("p_lula")
+    if l22 is None or l26 is None:
+        return None
+    return round(l22 - l26, 1)
+
+
+def perdidos_de(b):
+    """Estimativa de votos perdidos: queda (pp) aplicada aos válidos de 2026. Só com queda > 0, senão None."""
+    queda = queda_de(b)
+    validos = b.get("validos")
+    if queda is None or queda <= 0 or validos is None:
+        return None
+    perdidos = round(queda / 100 * validos)
+    return perdidos if perdidos > 0 else None  # arredondou para 0: não vira "cerca de 0 votos"
+
+
+def perdeu_de(b):
+    """{queda, perdidos, lula22} se o bairro entra em "Perdemos" (renda não alta, queda >= QUEDA_MIN, com placar
+    de 2026 — bairro sem_dado fica de fora); senão None."""
+    queda, perdidos = queda_de(b), perdidos_de(b)
+    if _margem(b) is None or b.get("faixa") == "ALTA" or queda is None or queda < QUEDA_MIN or perdidos is None:
+        return None
+    return {"queda": queda, "perdidos": perdidos, "lula22": b["v22"]["lula"]}
+
+
 # ---------------------------------------------------------------- diagnóstico
 def diagnosticar(b, mun):
     mun = mun or {}
@@ -103,7 +134,7 @@ def diagnosticar(b, mun):
                  f"{CANDIDATO}. Sem esse número não dá para dizer se o bairro vira, se é base "
                  "ou se vale mobilizar — melhor olhar a cidade como um todo.")
         return {"tipo": tipo, "rotulo": rotulo, "texto": texto, "acoes": [],
-                "dif_votos": dif_votos, "virada_votos": virada_votos}
+                "dif_votos": dif_votos, "virada_votos": virada_votos, "perdeu": perdeu_de(b)}
 
     renda = b.get("renda")
     renda_txt = f"R$ {fmt(renda)} por mês" if renda else "sem dado de renda"
@@ -122,7 +153,7 @@ def diagnosticar(b, mun):
                  f"por {_num(margem)} pontos ({fmt(dif_txt)} votos de diferença). ")
         if swing is not None:
             texto += f"Em 2022 o Lula tinha {pct(v22['lula'])} aqui e hoje tem {pct(b['p_lula'])}. "
-            texto += ("Essa queda forte mostra gente que ficou em casa ou mudou de voto — eleitor que dá pra recuperar. "
+            texto += ("Essa queda forte pode indicar gente que ficou em casa ou mudou de voto — eleitor que dá pra recuperar. "
                       if swing < -4 else "A base ainda está presente; falta organizá-la. ")
         if p_abst is not None:
             texto += (f"E {pct(p_abst)} das pessoas daqui não compareceram ({fmt(abst)} eleitores). "
@@ -162,19 +193,19 @@ def diagnosticar(b, mun):
     else:  # baixa
         faixa = b.get("faixa")
         texto = (f"Bairro de renda {faixa.lower() if faixa else 'sem classificação'} ({renda_txt}) onde {CANDIDATO} ganha com folga "
-                 f"({pct(b['p_flavio'])} × {pct(b['p_lula'])}). Virar este bairro custa caro — a energia da cidade rende mais nos bairros populares do mapeamento abaixo.")
+                 f"({pct(b['p_flavio'])} × {pct(b['p_lula'])}). Fazer o Lula ganhar aqui custa caro — a energia da cidade rende mais nos bairros populares do mapeamento abaixo.")
         acoes = [
             "Não concentrar mutirões de rua aqui.",
             "Só presença institucional e prestação de contas.",
         ]
 
     return {"tipo": tipo, "rotulo": rotulo, "texto": texto, "acoes": acoes,
-            "dif_votos": dif_votos, "virada_votos": virada_votos}
+            "dif_votos": dif_votos, "virada_votos": virada_votos, "perdeu": perdeu_de(b)}
 
 
 # ---------------------------------------------------------------- alvos da cidade
 def alvos(bairros, mun):
-    """{"virar": [g...], "urna": [g...]} — filtros `converter` e `mobilizar` do front antigo."""
+    """{"virar", "urna", "perdemos": [g...]} — `converter`/`mobilizar` do front antigo + quem a gente perdeu desde 2022."""
     mun = mun or {}
     converter = [b for b in bairros
                  if b.get("faixa") == "BAIXA" and b.get("p_flavio") is not None
@@ -190,4 +221,7 @@ def alvos(bairros, mun):
                      and b["p_lula"] >= b["p_flavio"]
                      and b.get("p_abst") is not None and b["p_abst"] >= pm + FOLGA_ABST]
         mobilizar.sort(key=lambda b: b["p_abst"], reverse=True)
-    return {"virar": [b["g"] for b in converter], "urna": [b["g"] for b in mobilizar]}
+    perdemos = [(b, p) for b in bairros for p in [perdeu_de(b)] if p]
+    perdemos.sort(key=lambda t: (-t[1]["perdidos"], -t[1]["queda"], t[0]["g"]))
+    return {"virar": [b["g"] for b in converter], "urna": [b["g"] for b in mobilizar],
+            "perdemos": [b["g"] for b, _ in perdemos]}

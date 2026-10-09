@@ -1,0 +1,12 @@
+{
+  "builds": [
+    {
+      "src": "servidor.py",
+      "use": "@vercel/python",
+      "config": { "maxLambdaSize": "50mb", "includeFiles": "dados_api/**" }
+    }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "servidor.py" }
+  ]
+}
