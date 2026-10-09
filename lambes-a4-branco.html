@@ -9,388 +9,413 @@
   body { font-family: "Arial Black", "Archivo Black", sans-serif; }
   .pag {
     width: 210mm; height: 297mm;
-    background: #ffffff;
+    background: #fff;
     color: #111;
     page-break-after: always;
     overflow: hidden;
     position: relative;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+    padding: 0;
   }
   .pag:last-child { page-break-after: auto; }
 
-  /* paleta semiótica — azul frio = ameaça / vermelho PT = solução */
-  .fv { color: #1a237e; font-weight: 900; }  /* FLAVIO = azul-marinho (direita, frio) */
-  .lu { color: #c1121f; }        /* LULA = vermelho PT (nossa cor) */
-  .vb { color: #c1121f; font-weight: 900; }  /* verbo de ameaça = vermelho (quer, vai) */
-  .nb { font-weight: 900; }      /* negrito preto (consequência que bate) */
-  .bn { color: #c1121f; font-weight: 900; }  /* benefício destacado em vermelho PT */
-  .n13 { color: #c1121f; font-weight: 900; }  /* número 13 = vermelho PT */
+  /* paleta semiótica */
+  .fv { color: #1a237e; font-weight: 900; }
+  .lu { color: #c1121f; font-weight: 900; }
+  .vb { color: #c1121f; font-weight: 900; }
+  .nb { font-weight: 900; }
+  .bn { color: #c1121f; font-weight: 900; }
+  .n13 { color: #c1121f; font-weight: 900; }
 
-  /* elementos assimétricos */
-  .grande {
-    font-size: 58px; line-height: 1.02; font-weight: 900;
-    text-transform: uppercase; letter-spacing: -1px;
-  }
-  .medio {
-    font-size: 44px; line-height: 1.05; font-weight: 900;
-    text-transform: uppercase;
-  }
-  .pequeno {
-    font-size: 38px; line-height: 1.08; font-weight: 900;
-    text-transform: uppercase;
-  }
-  .tampao {
-    font-size: 72px; line-height: .94; font-weight: 900;
-    text-transform: uppercase; letter-spacing: -2px;
-  }
-  .detalhe {
-    font-size: 28px; line-height: 1.15; font-weight: 700;
-    text-transform: uppercase; color: #555;
-  }
+  /* escala tipográfica — preenche 100% da A4 */
+  .g1 { font-size: 38mm; line-height: .88; font-weight: 900; text-transform: uppercase; letter-spacing: -1.5mm; }
+  .g2 { font-size: 28mm; line-height: .90; font-weight: 900; text-transform: uppercase; letter-spacing: -1mm; }
+  .g3 { font-size: 22mm; line-height: .92; font-weight: 900; text-transform: uppercase; letter-spacing: -.5mm; }
+  .g4 { font-size: 16mm; line-height: .94; font-weight: 900; text-transform: uppercase; }
+  .g5 { font-size: 11mm; line-height: 1.0; font-weight: 900; text-transform: uppercase; }
+  .l1 { font-size: 9mm; line-height: 1.05; font-weight: 700; text-transform: uppercase; color: #333; }
+  .l2 { font-size: 7mm; line-height: 1.05; font-weight: 700; text-transform: uppercase; color: #555; }
+
   .n13-box {
     display: inline-block; background: #c1121f; color: #fff;
-    font-size: 56px; font-weight: 900; padding: 4mm 10mm;
-    letter-spacing: 3px; margin-top: 8mm;
+    font-size: 32mm; font-weight: 900; padding: 4mm 12mm;
+    letter-spacing: 4mm; line-height: 1.1;
   }
-  .n13-inline { color: #1a7f37; font-weight: 900; }
+  .barra { height: 3mm; background: #c1121f; width: 100%; }
+  .barra-g { height: 6mm; background: #c1121f; width: 100%; }
+
   .assinatura {
-    position: absolute; bottom: 12mm; right: 12mm;
-    font-size: 11px; letter-spacing: 1px; color: #999;
+    position: absolute; bottom: 4mm; right: 5mm;
+    font-size: 3.5mm; letter-spacing: 1px; color: #aaa;
     text-transform: uppercase; font-weight: 700;
   }
-  .numero13 {
-    position: absolute; bottom: 10mm; left: 12mm;
-    font-size: 64px; font-weight: 900; color: #c1121f;
-    line-height: 1;
+  .vazio { flex: 1; }
+
+  /* blocos com posições assimétricas — preenchem a folha inteira */
+  .t-a .b1 { text-align: left; padding: 12mm 8mm 0 8mm; }
+  .t-a .b2 { text-align: right; padding: 0 8mm; }
+  .t-a .b3 { text-align: left; padding: 0 8mm 0 12mm; }
+  .t-a .b4 { text-align: center; padding: 0 8mm; }
+  .t-a .b5 { text-align: left; padding: 4mm 8mm 0 8mm; }
+  .t-a .n13 { text-align: left; padding: 4mm 8mm 0 8mm; }
+  .t-a .sep { padding: 2mm 8mm; }
+
+  .t-b .b1 { text-align: right; padding: 14mm 8mm 0 8mm; }
+  .t-b .b2 { text-align: left; padding: 0 8mm 0 14mm; }
+  .t-b .b3 { text-align: right; padding: 0 8mm; }
+  .t-b .b4 { text-align: center; padding: 2mm 8mm 0 8mm; }
+  .t-b .b5 { text-align: left; padding: 4mm 8mm 0 8mm; }
+  .t-b .n13 { text-align: center; padding: 4mm 8mm 0 8mm; }
+  .t-b .sep { padding: 2mm 8mm; }
+
+  .t-c .b1 { text-align: center; padding: 10mm 8mm 0 8mm; }
+  .t-c .b2 { text-align: center; padding: 0 8mm; }
+  .t-c .b3 { text-align: left; padding: 2mm 14mm 0 14mm; }
+  .t-c .b4 { text-align: right; padding: 0 8mm; }
+  .t-c .b5 { text-align: center; padding: 4mm 8mm 0 8mm; }
+  .t-c .n13 { text-align: center; padding: 4mm 8mm 0 8mm; }
+  .t-c .sep { padding: 2mm 8mm; }
+
+  .rodape {
+    position: absolute; bottom: 4mm; right: 5mm;
+    font-size: 3.5mm; letter-spacing: 1px; color: #bbb;
+    text-transform: uppercase; font-weight: 700;
   }
-  .risco {
-    border-top: 3px solid #d62828;
-    margin: 6mm 0;
-  }
-  .risco.verde { border-color: #1a7f37; }
-
-  /* posições assimétricas por template */
-  .t-top-left .bloco1 { text-align: left; padding: 22mm 14mm 0 14mm; }
-  .t-top-left .bloco2 { text-align: right; padding: 0 14mm 0 14mm; margin-top: 8mm; }
-  .t-top-left .bloco3 { text-align: left; padding: 6mm 14mm 0 14mm; }
-  .t-top-left .n13-bloco { text-align: left; padding: 4mm 14mm 0 14mm; }
-
-  .t-just-left .bloco1 { text-align: left; padding: 18mm 14mm 0 14mm; }
-  .t-just-left .bloco2 { text-align: left; padding: 0 14mm 0 14mm; margin-top: 6mm; }
-  .t-just-left .bloco3 { text-align: right; padding: 0 14mm; margin-top: 4mm; }
-  .t-just-left .n13-bloco { text-align: left; padding: 4mm 14mm 0 14mm; }
-
-  .t-right .bloco1 { text-align: right; padding: 24mm 14mm 0 14mm; }
-  .t-right .bloco2 { text-align: left; padding: 0 14mm 0 20mm; margin-top: 10mm; }
-  .t-right .bloco3 { text-align: right; padding: 4mm 14mm 0 14mm; }
-  .t-right .n13-bloco { text-align: right; padding: 6mm 14mm 0 14mm; }
-
-  .t-diagonal .bloco1 { text-align: left; padding: 20mm 14mm 0 14mm; }
-  .t-diagonal .bloco2 { text-align: right; padding: 0 14mm 0 14mm; margin-top: 4mm; }
-  .t-diagonal .bloco3 { text-align: left; padding: 8mm 14mm 0 20mm; }
-  .t-diagonal .n13-bloco { text-align: center; padding: 6mm 14mm 0 14mm; }
-
-  .t-central .bloco1 { text-align: center; padding: 18mm 12mm 0 12mm; }
-  .t-central .bloco2 { text-align: center; padding: 0 12mm; margin-top: 4mm; }
-  .t-central .bloco3 { text-align: center; padding: 4mm 12mm 0 12mm; }
-  .t-central .n13-bloco { text-align: center; padding: 8mm 12mm 0 12mm; }
 </style>
 </head>
 <body>
 
-<!-- 1 ═ 6X1 — tampão assimétrico, FLAVIO canto, domingo no centro -->
-<div class="pag t-diagonal">
-  <div class="bloco1">
-    <div class="tampao"><span class="fv">FLAVIO</span></div>
-    <div class="grande">VOTOU CONTRA O FIM DA</div>
-    <div class="tampao">6X1</div>
+<!-- 1 ═ 6X1 -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g1"><span class="fv">FLAVIO</span></div>
+    <div class="g1">VOTOU CONTRA O FIM DA</div>
+    <div class="g1"><span class="fv">6X1</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio"><span class="nb">SEU DOMINGO</span> NÃO É DELE.</div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3"><span class="nb">SEU DOMINGO NÃO É DELE.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 2 ═ 6X1 — contraste trabalho/vida -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="tampao"><span class="fv">6 DIAS</span></div>
-    <div class="tampao">TRABALHANDO.</div>
-    <div class="tampao"><span class="lu">1 PRA VIVER.</span></div>
+<!-- 2 ═ 6X1 trabalho/vida -->
+<div class="pag t-b">
+  <div class="b1">
+    <div class="g1"><span class="fv">6 DIAS</span></div>
+    <div class="g1">TRABALHANDO.</div>
   </div>
-  <div class="bloco2">
-    <div class="medio">O <span class="lu">LULA</span> QUER MUDAR ISSO.</div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g1"><span class="lu">1 PRA VIVER.</span></div>
+    <div class="g3">O <span class="lu">LULA</span> QUER MUDAR ISSO.</div>
+    <div class="g4">O <span class="fv">FLAVIO</span> QUER <span class="nb">MANTER.</span></div>
   </div>
-  <div class="bloco3">
-    <div class="pequeno">O <span class="fv">FLAVIO</span> QUER <span class="nb">MANTER.</span></div>
-  </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 3 ═ 6X1 — "quebra o Brasil" -->
-<div class="pag t-top-left">
-  <div class="bloco1">
-    <div class="grande"><span class="fv">FLAVIO</span> ACHA QUE VOCÊ DESCANSANDO</div>
-    <div class="tampao"><span class="fv">QUEBRA O BRASIL</span></div>
+<!-- 3 ═ 6X1 quebra o Brasil -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g2"><span class="fv">FLAVIO</span> ACHA QUE VOCÊ DESCANSANDO</div>
   </div>
-  <div class="bloco2">
-    <div class="medio"><span class="lu">LULA</span> ACHA QUE VOCÊ MERECE <span class="nb">2 DIAS</span>.</div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g1"><span class="fv">QUEBRA O BRASIL</span></div>
+    <div class="g3">O <span class="lu">LULA</span> ACHA QUE VOCÊ MERECE <span class="nb">2 DIAS</span>.</div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 4 ═ 6X1 — família -->
-<div class="pag t-right">
-  <div class="bloco1">
-    <div class="grande">QUEM TRABALHA <span class="fv">6X1</span></div>
-    <div class="grande">NÃO TEM TEMPO</div>
-    <div class="grande">PRA <span class="nb">FAMÍLIA.</span></div>
+<!-- 4 ═ 6X1 família -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g1">QUEM TRABALHA <span class="fv">6X1</span></div>
+    <div class="g1">NÃO TEM TEMPO PRA</div>
+    <div class="g1"><span class="nb">FAMÍLIA.</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">O <span class="fv">FLAVIO</span> QUER QUE CONTINUE ASSIM.</div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">O <span class="fv">FLAVIO</span> QUER QUE CONTINUE ASSIM.</div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 5 ═ 6X1 — direito -->
-<div class="pag t-central">
-  <div class="bloco1">
-    <div class="tampao">SEU DESCANSO</div>
-    <div class="grande">NÃO É <span class="fv">PRIVILÉGIO</span>.</div>
+<!-- 5 ═ 6X1 direito -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g1">SEU DESCANSO NÃO É</div>
+    <div class="g1"><span class="fv">PRIVILÉGIO.</span></div>
   </div>
-  <div class="bloco2">
-    <div class="grande">É <span class="lu">DIREITO</span>.</div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g1">É <span class="lu">DIREITO</span>.</div>
+    <div class="g3">E O <span class="fv">FLAVIO</span> QUER TE <span class="nb">TIRAR</span> ELE.</div>
   </div>
-  <div class="bloco3">
-    <div class="medio">E O <span class="fv">FLAVIO</span> QUER TE <span class="nb">TIRAR</span> ELE.</div>
-  </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 6 ═ ESCOLA — cotas -->
-<div class="pag t-top-left">
-  <div class="bloco1">
-    <div class="tampao"><span class="fv">FLAVIO</span></div>
-    <div class="grande">QUER ACABAR COM AS</div>
-    <div class="tampao"><span class="fv">COTAS</span></div>
+<!-- 6 ═ ESCOLA cotas -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g1"><span class="fv">FLAVIO</span></div>
+    <div class="g1">QUER ACABAR COM AS</div>
+    <div class="g1"><span class="fv">COTAS</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">SEU FILHO NEGRO E POBRE</div>
-    <div class="medio"><span class="nb">PERDE A VAGA.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">SEU FILHO NEGRO E POBRE</div>
+    <div class="g3"><span class="nb">PERDE A VAGA.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 7 ═ ESCOLA — merenda -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="grande"><span class="fv">FLAVIO</span> <span class="vb">VAI CORTAR</span> A</div>
-    <div class="tampao"><span class="fv">MERENDA</span></div>
-    <div class="grande">DA SUA ESCOLA.</div>
+<!-- 7 ═ ESCOLA merenda -->
+<div class="pag t-b">
+  <div class="b1">
+    <div class="g1"><span class="fv">FLAVIO</span> VAI CORTAR A</div>
+    <div class="g1"><span class="fv">MERENDA</span></div>
+    <div class="g1">DA SUA ESCOLA.</div>
   </div>
-  <div class="bloco2">
-    <div class="medio">SEU FILHO <span class="nb">PASSA FOME.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">SEU FILHO <span class="nb">PASSA FOME.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 8 ═ ESCOLA — o Lula construiu -->
-<div class="pag t-right">
-  <div class="bloco1">
-    <div class="grande">SEU FILHO ESTUDA NUMA ESCOLA</div>
-    <div class="tampao">QUE O <span class="lu">LULA</span></div>
-    <div class="tampao">PAGOU.</div>
+<!-- 8 ═ ESCOLA o Lula pagou -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g2">SEU FILHO ESTUDA NUMA ESCOLA QUE O</div>
+    <div class="g1"><span class="lu">LULA</span></div>
+    <div class="g1"><span class="lu">PAGOU.</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">O <span class="fv">FLAVIO</span> QUER <span class="nb">FECHAR.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">O <span class="fv">FLAVIO</span> QUER <span class="nb">FECHAR.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 9 ═ SAÚDE — farmácia popular -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="tampao"><span class="fv">FLAVIO</span></div>
-    <div class="grande">VAI ACABAR COM A</div>
-    <div class="tampao"><span class="bn">FARMÁCIA POPULAR</span></div>
+<!-- 9 ═ SAÚDE farmácia -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g1"><span class="fv">FLAVIO</span></div>
+    <div class="g1">VAI ACABAR COM A</div>
+    <div class="g1"><span class="fv">FARMÁCIA</span></div>
+    <div class="g1"><span class="fv">POPULAR</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">SEU REMÉDIO VAI <span class="nb">FICAR CARO.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">SEU REMÉDIO VAI <span class="nb">FICAR CARO.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 10 ═ SAÚDE — privatizar o SUS -->
-<div class="pag t-central">
-  <div class="bloco1">
-    <div class="tampao">O <span class="fv">FLAVIO</span></div>
-    <div class="grande">QUER <span class="fv">PRIVATIZAR O SUS</span>.</div>
+<!-- 10 ═ SAÚDE SUS -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g1">O <span class="fv">FLAVIO</span></div>
+    <div class="g1">QUER <span class="fv">PRIVATIZAR O SUS</span>.</div>
   </div>
-  <div class="bloco2">
-    <div class="tampao">VOCÊ VAI <span class="nb">PAGAR</span></div>
-    <div class="tampao"><span class="fv">CONSULTA.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g1">VOCÊ VAI <span class="nb">PAGAR</span></div>
+    <div class="g1"><span class="nb">CONSULTA.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 11 ═ SAÚDE — mais médicos -->
-<div class="pag t-top-left">
-  <div class="bloco1">
-    <div class="grande"><span class="fv">FLAVIO</span> <span class="vb">QUER ACABAR</span> COM O</div>
-    <div class="tampao"><span class="fv">MAIS MÉDICOS</span></div>
+<!-- 11 ═ SAÚDE mais médicos -->
+<div class="pag t-b">
+  <div class="b1">
+    <div class="g2"><span class="fv">FLAVIO</span> QUER ACABAR COM O</div>
+    <div class="g1"><span class="fv">MAIS MÉDICOS</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">SUA UBS VAI FICAR <span class="nb">SEM DOUTOR.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">SUA UBS VAI FICAR <span class="nb">SEM DOUTOR.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 12 ═ ASSISTÊNCIA — bolsa família -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="tampao"><span class="fv">FLAVIO</span></div>
-    <div class="grande">QUER ACABAR COM O</div>
-    <div class="tampao"><span class="bn">BOLSA FAMÍLIA</span></div>
+<!-- 12 ═ ASSISTÊNCIA bolsa família -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g1"><span class="fv">FLAVIO</span></div>
+    <div class="g1">QUER ACABAR COM O</div>
+    <div class="g1"><span class="fv">BOLSA FAMÍLIA</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">SEU FILHO <span class="nb">PASSA FOME.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">SEU FILHO <span class="nb">PASSA FOME.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 13 ═ ASSISTÊNCIA — BF subiu 60% -->
-<div class="pag t-diagonal">
-  <div class="bloco1">
-    <div class="tampao">O <span class="lu">BOLSA FAMÍLIA</span></div>
-    <div class="tampao"><span class="lu">SUBIU 60%</span></div>
-    <div class="grande">COM O <span class="lu">LULA</span>.</div>
+<!-- 13 ═ ASSISTÊNCIA BF subiu -->
+<div class="pag t-b">
+  <div class="b1">
+    <div class="g1">O <span class="lu">BOLSA FAMÍLIA</span></div>
+    <div class="g1"><span class="lu">SUBIU 60%</span></div>
+    <div class="g3">COM O <span class="lu">LULA.</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">O <span class="fv">FLAVIO</span> QUER <span class="nb">CORTAR.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">O <span class="fv">FLAVIO</span> QUER <span class="nb">CORTAR.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 14 ═ TRANSPORTE — tarifa social -->
-<div class="pag t-right">
-  <div class="bloco1">
-    <div class="grande">O <span class="fv">FLAVIO</span> <span class="vb">QUER ACABAR</span> COM A</div>
-    <div class="tampao"><span class="fv">TARIFA SOCIAL</span></div>
+<!-- 14 ═ TRANSPORTE tarifa -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g2">O <span class="fv">FLAVIO</span> QUER ACABAR COM A</div>
+    <div class="g1"><span class="fv">TARIFA SOCIAL</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">VOCÊ VAI PAGAR PASSAGEM <span class="nb">CHEIO.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">VOCÊ VAI PAGAR PASSAGEM <span class="nb">CHEIO.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 15 ═ DINHEIRO — salário mínimo -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="grande">O <span class="fv">FLAVIO</span> É <span class="vb">CONTRA</span> A VALORIZAÇÃO DO</div>
-    <div class="tampao">SALÁRIO <span class="fv">MÍNIMO</span></div>
+<!-- 15 ═ DINHEIRO salário -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g2">O <span class="fv">FLAVIO</span> É CONTRA A VALORIZAÇÃO DO</div>
+    <div class="g1">SALÁRIO <span class="fv">MÍNIMO</span></div>
   </div>
-  <div class="bloco2">
-    <div class="medio">SEU BOLSO <span class="nb">SENTE.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g3">SEU BOLSO <span class="nb">SENTE.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 16 ═ DINHEIRO — gás -->
-<div class="pag t-diagonal">
-  <div class="bloco1">
-    <div class="grande">COM O <span class="lu">LULA</span> O GÁS CAIU PRA</div>
-    <div class="tampao"><span class="bn">METADE</span></div>
+<!-- 16 ═ DINHEIRO gás -->
+<div class="pag t-b">
+  <div class="b1">
+    <div class="g2">COM O <span class="lu">LULA</span> O GÁS CAIU PRA</div>
+    <div class="g1"><span class="lu">METADE</span></div>
   </div>
-  <div class="bloco2">
-    <div class="tampao">COM O <span class="fv">FLAVIO</span></div>
-    <div class="grande">VOLTA PRO <span class="nb">CARO.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g2">COM O <span class="fv">FLAVIO</span></div>
+    <div class="g2">VOLTA PRO <span class="nb">CARO.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 17 ═ TERROR — saúde é assistencialismo -->
-<div class="pag t-top-left">
-  <div class="bloco1">
-    <div class="grande"><span class="fv">FLAVIO</span> ACHA QUE SAÚDE PÚBLICA É</div>
-    <div class="tampao"><span class="fv">ASSISTENCIALISMO</span></div>
+<!-- 17 ═ TERROR saúde assistencialismo -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g2"><span class="fv">FLAVIO</span> ACHA QUE SAÚDE PÚBLICA É</div>
+    <div class="g1"><span class="fv">ASSISTENCIALISMO</span></div>
   </div>
-  <div class="bloco2">
-    <div class="tampao">ELE <span class="nb">NÃO LIGA</span> PRA VOCÊ.</div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g1">ELE <span class="nb">NÃO LIGA</span> PRA VOCÊ.</div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 18 ═ TERROR — boi caro -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="tampao"><span class="fv">FLAVIO</span></div>
-    <div class="grande">APOIA <span class="fv">AGRO EXPORTADOR.</span></div>
+<!-- 18 ═ TERROR boi caro -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g1"><span class="fv">FLAVIO</span></div>
+    <div class="g2">APOIA <span class="fv">AGRO EXPORTADOR.</span></div>
   </div>
-  <div class="bloco2">
-    <div class="tampao"><span class="nb">VOCÊ</span></div>
-    <div class="grande">PAGA O BOI <span class="nb">MAIS CARO.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g1"><span class="nb">VOCÊ</span> PAGA O BOI</div>
+    <div class="g1"><span class="nb">MAIS CARO.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 19 ═ TERROR — ônibus passa na obra -->
-<div class="pag t-right">
-  <div class="bloco1">
-    <div class="grande">O ÔNIBUS QUE VOCÊ PEGA</div>
-    <div class="grande">PASSA NA OBRA QUE O <span class="lu">LULA</span> FEZ.</div>
+<!-- 19 ═ TERROR ônibus obra -->
+<div class="pag t-b">
+  <div class="b1">
+    <div class="g2">O ÔNIBUS QUE VOCÊ PEGA PASSA NA OBRA QUE O <span class="lu">LULA</span> FEZ.</div>
   </div>
-  <div class="bloco2">
-    <div class="tampao">O <span class="fv">FLAVIO</span></div>
-    <div class="grande">QUER <span class="nb">PARAR TUDO.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g2">O <span class="fv">FLAVIO</span> QUER <span class="nb">PARAR TUDO.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 20 ═ TERROR — Deus pra enganar -->
-<div class="pag t-central">
-  <div class="bloco1">
-    <div class="grande"><span class="fv">FLAVIO</span> USA <span class="fv">DEUS</span> PRA</div>
-    <div class="tampao"><span class="fv">ENGANAR</span></div>
+<!-- 20 ═ TERROR Deus enganar -->
+<div class="pag t-c">
+  <div class="b1">
+    <div class="g2"><span class="fv">FLAVIO</span> USA <span class="fv">DEUS</span> PRA</div>
+    <div class="g1"><span class="fv">ENGANAR</span></div>
   </div>
-  <div class="bloco2">
-    <div class="grande"><span class="lu">LULA</span> USA O <span class="nb">ORÇAMENTO</span> PRA</div>
-    <div class="grande"><span class="lu">CUIDAR DE VOCÊ.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g2"><span class="lu">LULA</span> USA O <span class="nb">ORÇAMENTO</span> PRA</div>
+    <div class="g2"><span class="lu">CUIDAR DE VOCÊ.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-<!-- 21 ═ TERROR — reforma da comunidade -->
-<div class="pag t-just-left">
-  <div class="bloco1">
-    <div class="grande">O <span class="lu">PT</span> PAGOU A REFORMA DA SUA</div>
-    <div class="tampao"><span class="bn">COMUNIDADE</span></div>
+<!-- 21 ═ TERROR reforma comunidade -->
+<div class="pag t-a">
+  <div class="b1">
+    <div class="g2">O <span class="lu">PT</span> PAGOU A REFORMA DA SUA</div>
+    <div class="g1"><span class="lu">COMUNIDADE</span></div>
   </div>
-  <div class="bloco2">
-    <div class="tampao">O <span class="fv">FLAVIO</span></div>
-    <div class="grande">SÓ <span class="nb">PEDIU VOTO.</span></div>
+  <div class="sep"><div class="barra-g"></div></div>
+  <div class="b2">
+    <div class="g2">O <span class="fv">FLAVIO</span> SÓ <span class="nb">PEDIU VOTO.</span></div>
   </div>
-  <div class="n13-bloco"><span class="n13-box">13</span></div>
-  <div class="assinatura">LEVA LULA · UBERLÂNDIA</div>
+  <div class="vazio"></div>
+  <div class="n13"><span class="n13-box">13</span></div>
+  <div class="rodape">LEVA LULA · UBERLÂNDIA</div>
 </div>
 
-</body>
+</body></body>
 </html>
