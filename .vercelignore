@@ -25,3 +25,8 @@ site/README.md
 PRODUCT.md
 DESIGN.md
 EOF
+videos/
+estrategia-*.md
+tests/
+mapa_bairros.py
+agrupamento.py
