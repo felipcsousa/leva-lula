@@ -37,8 +37,8 @@ function fraseBairro(b) {
   const ld = lider(b);
   if (ld === "flavio") {
     const v = d.virada_votos;
-    return `Diferença de <b>${plural(dif, "voto", "votos")}</b>` +
-      (v != null ? ` — <b>${plural(v, "pessoa", "pessoas")}</b> mudando de lado ${v === 1 ? "vira" : "viram"} o bairro.` : ".");
+    return `Flávio na frente por <b>${plural(dif, "voto", "votos")}</b>.` +
+      (v != null ? ` Se <b>${plural(v, "pessoa", "pessoas")}</b> ${v === 1 ? "trocar" : "trocarem"} o voto para o Lula, <b>Lula ganha aqui</b>.` : "");
   }
   if (ld === "lula") {
     return `Lula na frente por <b>${plural(dif, "voto", "votos")}</b>` +
@@ -50,8 +50,8 @@ function fraseBairro(b) {
 function fraseCidade(c) {
   const v = (c.alvos && c.alvos.virar ? c.alvos.virar.length : 0);
   const u = (c.alvos && c.alvos.urna ? c.alvos.urna.length : 0);
-  if (!v && !u) return "Nenhum bairro entra como alvo de virada ou de comparecimento: aqui o jogo é na cidade inteira.";
-  const a = v ? `<b>${plural(v, "bairro", "bairros")}</b> pra virar` : "<b>nenhum bairro</b> pra virar";
+  if (!v && !u) return "Nenhum bairro entra como alvo de virada para o Lula ou de comparecimento: aqui o jogo é na cidade inteira.";
+  const a = v ? `<b>${plural(v, "bairro", "bairros")}</b> onde Lula pode virar` : "<b>nenhum bairro</b> onde Lula pode virar";
   const z = u ? `<b>${fmt(u)}</b> pra levar à urna` : "<b>nenhum</b> pra levar à urna";
   return `${a}, ${z}.`;
 }
@@ -95,7 +95,7 @@ function htmlTendencia(b) {
 /* "Quem a gente perdeu": só com diag.perdeu (queda >= 3 pts, renda não alta). É estimativa: percentual de 2022 aplicado aos válidos de 2026. */
 export function htmlPerdeu(b) {
   const p = b && b.diag && b.diag.perdeu;
-  if (!p || p.lula22 == null || b.p_lula == null || p.perdidos == null) return "";
+  if (!p || b.tipo === "sem_dado" || p.lula22 == null || b.p_lula == null || p.perdidos == null) return "";
   return `<p class="perdeu">Aqui Lula tinha <b>${pct(p.lula22)}</b> em 2022 e hoje tem <b class="agora">${pct(b.p_lula)}</b>: cerca de <b>${plural(p.perdidos, "voto", "votos")}</b> a menos. ` +
     `<span class="ficha mini">TSE · 1º turno 2022 × 2026 · estimativa</span></p>`;
 }
@@ -122,11 +122,11 @@ export function htmlManchete(e) {
     ${semDado ? "" : `<div class="placar-bloco">${htmlPlacar(sujeito)}<p class="proc">${fichaTse(2026, sujeito.validos ? `${fmt(sujeito.validos)} votos válidos` : "votos válidos")}</p></div>`}
     <p class="frase-chave">${frase}</p>
     ${htmlFatos(sujeito, !!b)}
-    ${b ? htmlTendencia(b) : ""}
     <div class="botoes">
       ${oque ? `<a class="btn" href="#oque" data-ancora="oque">O que fazer aqui</a>` : ""}
       <button type="button" class="btn tinta" data-zap="${b ? "bairro" : "cidade"}">Mandar no zap</button>
     </div>
+    ${b ? htmlTendencia(b) : ""}
   </section>`;
 }
 

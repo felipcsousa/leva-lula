@@ -32,7 +32,7 @@ export function contarTipos(c, dados) {
 
 function textoContagem(n) {
   const p = [];
-  if (n.virar) p.push(`${plural(n.virar, "bairro", "bairros")} pra virar`);
+  if (n.virar) p.push(`${plural(n.virar, "bairro", "bairros")} pra Lula virar`);
   if (n.urna) p.push(`${plural(n.urna, "bairro", "bairros")} pra levar à urna`);
   if (n.base) p.push(`${plural(n.base, "bairro", "bairros")} de base firme`);
   if (n.baixa) p.push(`${plural(n.baixa, "bairro", "bairros")} de pouca prioridade`);
@@ -92,7 +92,7 @@ export function htmlFichaMapa(e, g) {
     <p class="fb-nome">${esc(nomeBairro(b))} <span class="selo-tipo t-${t}">${esc(TIPO_ROTULO[t])}</span></p>
     ${sem ? `<p class="sub">Sem local de votação mapeado: sem número aqui.</p>`
           : `<p class="fb-pl"><b class="l">${pct(b.p_lula)}</b> Lula × <b>${pct(b.p_flavio)}</b> ${B}</p>${htmlBarra(b, "mini")}`}
-    ${!sem && b.queda > 0 && b.perdidos != null ? `<p class="fb-queda">Lula caiu <b>${pts(b.queda)} pts</b> desde 2022 · cerca de <b>${plural(b.perdidos, "voto", "votos")}</b> a menos <span class="ficha mini">estimativa</span></p>` : ""}
+    ${!sem && b.queda > 0 ? `<p class="fb-queda">Lula caiu <b>${pts(b.queda)} pts</b> desde 2022${b.perdidos != null ? ` · cerca de <b>${plural(b.perdidos, "voto", "votos")}</b> a menos` : ""} <span class="ficha mini">estimativa</span></p>` : ""}
     ${aberto ? `<p class="sub">Este é o bairro que está aberto.</p>`
              : `<a class="btn" href="${caminhoBairro(e.cidade.cd, g)}" data-nav data-origem="mapa">Abrir este bairro</a>`}
   </div>`;

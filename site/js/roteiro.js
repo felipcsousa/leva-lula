@@ -3,7 +3,7 @@
    Regra de conteúdo: nenhum número ou fato inventado. Os únicos números são os da API (placar do bairro,
    diag.dif_votos / virada_votos / perdeu, cidade.feitos) e cada um leva ficha de fonte. Sem o dado local,
    a frase correspondente simplesmente não existe. */
-import { B, esc, fmtMi, pct, plural, nomeBairro, lider, norm } from "./formato.js";
+import { B, esc, fmtMi, invLula, pct, plural, nomeBairro, lider, norm } from "./formato.js";
 import { track } from "./rastro.js";
 import { disparar } from "./movimento.js";
 
@@ -23,10 +23,9 @@ const fichaFeitos = (f, per) => `${(f && f.fonte) || "Tesouro Transparente (STN)
 
 function ponteTrabalho(e) {
   const f = e.cidade && e.cidade.feitos;
-  const total = f && f.investimentos && Number(f.investimentos.total_2022_2026);
-  if (!(total > 0)) return null;
-  const per = periodoDe(f);
-  return { pedacos: [t(" A União investiu "), n(fmtMi(total)), t(` em ${e.cidade.nome}${per.rot ? " " + per.rot : ""}.`)], ficha: fichaFeitos(f, per) };
+  const il = invLula(f);
+  if (!il) return null;
+  return { pedacos: [t(" O governo Lula investiu "), n(fmtMi(il.v)), t(` em ${e.cidade.nome} (${il.rot}).`)], ficha: fichaFeitos(f, { txt: il.rot }) };
 }
 
 function pontePorFuncao(e) {
@@ -49,19 +48,20 @@ function pontePeso(e) {
   const b = e.bairro;
   if (!b || b.p_lula == null || b.p_flavio == null || b.tipo === "sem_dado") return null;
   const d = b.diag || {};
-  const aqui = b.nome ? `Aqui no ${nomeBairro(b)}` : "Aqui";
+  const nome = b.nome ? nomeBairro(b) : "";
+  const inicio = nome ? `No bairro ${nome}, a diferença foi de ` : "Aqui, a diferença foi de ";
   const dif = d.dif_votos != null ? d.dif_votos : Math.abs((b.lula || 0) - (b.flavio || 0));
   const ld = lider(b);
   const p = [];
   if (ld === "flavio" && d.virada_votos != null) {
     const v = d.virada_votos;
-    p.push(t(` ${aqui} a diferença foi de `), n(plural(dif, "voto", "votos")), t(": "),
-      n(plural(v, "pessoa", "pessoas")), t(` mudando de lado ${v === 1 ? "vira" : "viram"} o bairro.`));
+    p.push(t(" " + inicio), n(plural(dif, "voto", "votos")), t(". Se "),
+      n(plural(v, "pessoa", "pessoas")), t(` ${v === 1 ? "trocar" : "trocarem"} o voto para o Lula, Lula ganha aqui.`));
   } else if (ld === "lula") {
-    p.push(t(` ${aqui} a diferença foi de `), n(plural(dif, "voto", "votos")), t("."));
+    p.push(t(" " + inicio), n(plural(dif, "voto", "votos")), t("."));
   }
   const pd = d.perdeu;
-  if (pd && pd.lula22 != null) p.push(t(" Em 2022 Lula teve "), n(pct(pd.lula22)), t(" aqui; hoje tem "), n(pct(b.p_lula)), t("."));
+  if (pd && pd.lula22 != null) p.push(t(" Em 2022 Lula teve "), n(pct(pd.lula22)), t(nome ? " no bairro; hoje tem " : " aqui; hoje tem "), n(pct(b.p_lula)), t("."));
   if (!p.length) return null;
   return { pedacos: p, ficha: pd ? "TSE · 1º turno 2022 × 2026" : "TSE · 1º turno 2026" };
 }
@@ -72,7 +72,7 @@ const TEMAS = [
     id: "custo", rotulo: "Preço da comida",
     abra: "O que mais pesou no seu bolso este ano?",
     escute: "Deixe a pessoa contar. Não discuta o preço que ela sente no mercado: sobre a própria vida, ela tem razão.",
-    ponte: "Pergunte o que melhorou e o que piorou em casa. Depois fale do que você mesmo usa ou conhece de perto: salário mínimo subindo acima da inflação, isenção do Imposto de Renda para quem ganha até R$ 5 mil, remédio de graça na Farmácia Popular.",
+    ponte: "Pergunte o que melhorou e o que piorou em casa. Depois fale do que você mesmo usa ou conhece de perto: o aumento do salário mínimo, a nova faixa de isenção do Imposto de Renda, o remédio de graça na Farmácia Popular.",
     feche: "Pensando no seu bolso, quem você acha que cuida melhor disso nos próximos quatro anos?",
   },
   {
@@ -199,7 +199,7 @@ export function ligarRoteiro(raiz, lerEstado) {
       if (!abrir) { painel.hidden = true; painel.innerHTML = ""; painel.removeAttribute("aria-labelledby"); return; }
       painel.innerHTML = htmlPainel(tema, e);
       painel.setAttribute("aria-labelledby", btn.id);
-      painel.dataset.tema = tema.id;
+      painel.dataset.aberto = tema.id;
       painel.hidden = false;
       disparar(painel, "colando", 520);
       track("roteiro_tema", { tema: tema.id });
@@ -207,10 +207,17 @@ export function ligarRoteiro(raiz, lerEstado) {
     }
 
     if (alvo.closest("[data-copiar]")) {
-      const tema = TEMAS.find((m) => m.id === painel.dataset.tema);
+      const tema = TEMAS.find((m) => m.id === painel.dataset.aberto);
       if (!tema) return;
       clearTimeout(tempo);
-      const ok = () => { status.textContent = "Copiado"; tempo = setTimeout(() => { status.textContent = ""; }, 2500); };
+      // limpa e reatribui no quadro seguinte: o leitor de tela reanuncia "Copiado" a cada clique
+      const ok = () => {
+        status.textContent = "";
+        requestAnimationFrame(() => setTimeout(() => {
+          status.textContent = "Copiado";
+          tempo = setTimeout(() => { status.textContent = ""; }, 2500);
+        }, 30));
+      };
       const falhou = () => { status.textContent = "Não consegui copiar — selecione o texto e copie."; };
       try {
         navigator.clipboard.writeText(textoDoTema(tema, e)).then(ok, falhou);

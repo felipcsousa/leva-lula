@@ -131,7 +131,7 @@ O movimento é um só e temático: **todo movimento imita um gesto físico da of
 |---|---|---|
 | Micro | 120–180 ms | botões (hover/active), "Mandar no zap" afunda e volta (140 ms), aba pintada (160 ms), links da lista sobem 1px |
 | Gestos | 200–320 ms | traço de caneta (220), ficha sob o mapa (200), faixa que desce (220), carimbo (260), "não" do CEP (240), contorno do bairro (300), zoom do mapa (260, rAF) |
-| Entradas | 300–600 ms | cartaz colando (≈500), contagem dos números (650 na manchete, 450 nos demais), barra (500, começa 620 ms após o início do cartaz, ou seja 120 ms depois de assentar; 350 ms com 500 ms de atraso nos cartazes secundários), estêncil (≈160 ms por camada, ~700 total) |
+| Entradas | 300–600 ms | papel do roteiro colando (420),  cartaz colando (≈500), contagem dos números (650 na manchete, 450 nos demais), barra (500, começa 620 ms após o início do cartaz, ou seja 120 ms depois de assentar; 350 ms com 500 ms de atraso nos cartazes secundários), estêncil (≈160 ms por camada, ~700 total) |
 | Teto | ~1,1 s | nenhuma sequência passa disso até o conteúdo estar legível e clicável; loop de carregamento ≈1,1 s |
 
 Escalonamento de linhas: 30 ms entre linhas, no máximo 8 escalonadas. A manchete cola na hora; os demais cartazes colam uma vez, quando ~15% entram na tela (IntersectionObserver).
@@ -192,7 +192,7 @@ Cores atmosféricas de uma única função (não reutilizar): papel das costas d
 
 Coluna única de muro: container `.muro` com max-width 1060px, padding lateral clamp(12px, 3vw, 28px) e topo clamp(18px, 4vw, 44px). Atrás de tudo, `.camada-velha` posiciona 6 cartazes velhos absolutos (aria-hidden) entre 1% e 88% do primeiro viewport.
 
-O primeiro viewport é sempre o mesmo: cartaz de capa com rasgo no topo (marca gigante + chamada curta em Archivo 900, "Qual bairro ainda dá pra virar?", com uma linha de apoio; a partir de 760px marca à esquerda e chamada à direita) + papelzinho de busca **sobreposto** à borda inferior do cartaz (margin-top negativo clamp(-34px, -3vw, -22px)), com **atalhos de cidade** dentro dele. Capa + busca + atalhos cabem em 375×667 sem rolar. Nenhuma métrica decorativa antes da primeira consulta. O resultado (`#resultado`) é acrescentado abaixo com margin-top clamp(26px, 5vw, 44px) e scroll suave até ele.
+O primeiro viewport é sempre o mesmo: cartaz de capa com rasgo no topo (marca gigante + chamada curta em Archivo 900, "Em qual bairro Lula ainda vira?", com uma linha de apoio; a partir de 760px marca à esquerda e chamada à direita) + papelzinho de busca **sobreposto** à borda inferior do cartaz (margin-top negativo clamp(-34px, -3vw, -22px)), com **atalhos de cidade** dentro dele. Capa + busca + atalhos cabem em 375×667 sem rolar. Nenhuma métrica decorativa antes da primeira consulta. O resultado (`#resultado`) é acrescentado abaixo com margin-top clamp(26px, 5vw, 44px) e scroll suave até ele.
 
 Ritmo vertical entre cartazes: clamp(22px, 4vw, 38px). Padding interno de cartaz: clamp(18px, 3.4vw, 34px). Espaçamento não tem escala discreta — use clamps responsivos nos mesmos moldes.
 
@@ -241,7 +241,7 @@ Bloco vermelho de madeira: fundo #c1121f, texto papel, Archivo 900 16px caixa al
 Lista absoluta sobre papel claro, sombra `--sombra`, border-bottom 3px tinta, máx. 280px com scroll. Itens: Archivo 600 15px, divisórias tracejadas 1px #cbbfa4, UF à direita em Anton vermelho. Item hover/`aria-selected="true"`: **fundo vermelho, texto papel** (UF também vira papel). Estado "nada encontrado": item `.sem` em `--tinta-2`, não clicável.
 
 ### Carimbo
-Veredito do bairro ("Pra virar", "Base firme"…). Anton caixa alta clamp(18px, 2.8vw, 26px) em vermelho, **borda dupla 4px**, rotate -5deg, opacity .92 — e a falha de tinta: dois pseudo-elementos em papel (#ede4d0) recortando o carimbo (14×8px à esquerda, 9×12px embaixo à direita, border-radius 50%). Variante `.verba`: tinta suave (#4a423a) em texto e borda, para classificação sem ação.
+Veredito do bairro ("Pra Lula virar", "Base firme"…). Anton caixa alta clamp(18px, 2.8vw, 26px) em vermelho, **borda dupla 4px**, rotate -5deg, opacity .92 — e a falha de tinta: dois pseudo-elementos em papel (#ede4d0) recortando o carimbo (14×8px à esquerda, 9×12px embaixo à direita, border-radius 50%). Variante `.verba`: tinta suave (#4a423a) em texto e borda, para classificação sem ação.
 
 ### Selo
 Etiqueta de superfície Anton 10.5px caixa alta tracking .07em, padding 2px 7px 1px. Padrão: fundo tinta, texto papel. `.baixa` (renda baixa): fundo vermelho — o único selo que grita.
@@ -272,13 +272,21 @@ Os padrões se redimensionam com o zoom para manter o tamanho constante na tela.
 ### Lista de alvos (`.alvos`)
 "Onde a cidade vira": três abas (`role=tab`, setas navegam) e lista ordenada de 8 em 8 com "ver os outros N". Cada linha é um botão de 44px+: nome do bairro, selo do tipo (só na aba "Todos"), diferença de votos, uma segunda linha pequena com renda e eleitores aptos ("R$ 2.414 · 5.196 aptos", omitindo o que for nulo) e uma mini-barra Lula × Flávio. O bairro aberto nunca some: se não estiver na aba, entra no topo como linha marcada. Substitui o antigo edital em tabela — não há mais tabela nem rolagem horizontal.
 
+**Aba "Perdemos"** (depois de "Levar à urna"): bairros com renda não alta onde Lula caiu 3 pontos ou mais desde 2022 (`alvos.perdemos`, ordenados por votos perdidos). Linha com a métrica "−**8,3 pts** · cerca de **240 votos**"; vazio: "Nenhum bairro com queda relevante desde 2022.". Quatro abas cabem em uma linha a 360px porque o rótulo cai para 11px / tracking .02em abaixo de 420px. Sem camada nova no mapa: a ficha do bairro selecionado ganha a linha da queda (`.fb-queda`).
+
+### Quem a gente perdeu (`.perdeu`)
+Linha em destaque colada ao bloco de 2022 (`.tend`), nunca um cartaz novo, e abaixo dos botões da manchete para a primeira tela do bairro continuar cabendo em 375×667. Papel claro com barra vermelha à esquerda (o vermelho é Lula): "Aqui Lula tinha **42,1%** em 2022 e hoje tem **33,8%**: cerca de **240 votos** a menos." + ficha `TSE · 1º turno 2022 × 2026 · estimativa`. A palavra "estimativa" é obrigatória: é o percentual de 2022 aplicado aos válidos de 2026. Só aparece com `diag.perdeu` (queda >= 3 pts, renda não alta).
+
+### Roteiro de conversa (`.roteiro`)
+Cartaz da página do bairro, logo depois de "O que fazer aqui" e antes do mapa (no desktop, empilha com "O que fazer" na coluna da esquerda). Título "Como puxar a conversa", linha fixa "Primeiro escute…" e seis botões-etiqueta (borda 3px tinta, sombra dura; aberto = tinta cheia, "afundado"). Padrão de acessibilidade: disclosure (botões `aria-expanded` + `aria-controls` para um painel único, `role=region`); nenhum aberto de início; abre um tema por vez no mesmo lugar (clicar no aberto fecha); Tab/Enter/Espaço nativos. O painel é um papel claro de borda tinta com 4 passos numerados em Anton ("Abra com", "Escute", "Ponte", "Feche com"); o papel cola (`colar-roteiro`, ~420 ms, clip-path + transform). "Copiar roteiro" (botão tinta) copia o texto puro do tema e avisa "Copiado" em região `aria-live`; sem `navigator.clipboard` o botão não aparece. Regra de conteúdo: nenhum número ou fato inventado; só os da API (placar, `diag.dif_votos`/`virada_votos`/`perdeu`, `cidade.feitos`), cada um com ficha de fonte; sem o dado local a frase simplesmente não existe. GA4: `roteiro_tema` com `{tema}` (sem CEP nem nome).
+
 ### Faixa compacta (`.faixa`)
 Barra de papel fixa no topo (sticky, borda inferior de tinta) que só aparece com resultado na tela: marca "LEVA LULA" (link para a home) e o botão "Nova consulta" (tinta, 44px). A capa grande some e a busca reaparece sob demanda pelo botão. Garante que a manchete caiba em 375×667.
 
 ### Lista de ações (`.acoes`)
 Bloco de papel pautado: cada `li` tem fundo `repeating-linear-gradient` (linha de caderno a cada 30px, rgba(26,21,18,.05)) e divisória inferior rgba(26,21,18,.14); checkbox quadrado desenhado via `::before` (17px, borda 3px tinta, fundo papel) a 40px do texto. Itens em Archivo 15px — tarefa curta, verbo no início, sem link.
 
-### A União na sua cidade (`.feitos`)
+### O governo Lula na sua cidade (`.feitos`)
 Cartaz com os números do governo federal na cidade (`.numeros`: valor em Anton, rótulo e ficha de fonte), a nota sobre emendas (`.nota-pt`: papel claro com barra vermelha à esquerda, sem fundo vermelho) e "ver mais" (`.mais-args`) para os argumentos. Some por inteiro se a cidade não tem dados — nunca bloco vazio.
 
 ### Selo FEITO (`.selo-feito`)

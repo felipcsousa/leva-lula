@@ -10,7 +10,7 @@ Porte da função `diagnostico(b, mun)` que vivia em site/app.js, mais os filtro
 CANDIDATO = "Flávio Bolsonaro"
 
 ROTULOS = {
-    "virar": "Pra virar",
+    "virar": "Pra Lula virar",
     "urna": "Pra levar à urna",
     "base": "Base firme",
     "baixa": "Pouca prioridade",
@@ -109,13 +109,15 @@ def perdidos_de(b):
     validos = b.get("validos")
     if queda is None or queda <= 0 or validos is None:
         return None
-    return round(queda / 100 * validos)
+    perdidos = round(queda / 100 * validos)
+    return perdidos if perdidos > 0 else None  # arredondou para 0: não vira "cerca de 0 votos"
 
 
 def perdeu_de(b):
-    """{queda, perdidos, lula22} se o bairro entra em "Perdemos" (renda não alta, queda >= QUEDA_MIN); senão None."""
+    """{queda, perdidos, lula22} se o bairro entra em "Perdemos" (renda não alta, queda >= QUEDA_MIN, com placar
+    de 2026 — bairro sem_dado fica de fora); senão None."""
     queda, perdidos = queda_de(b), perdidos_de(b)
-    if b.get("faixa") == "ALTA" or queda is None or queda < QUEDA_MIN or perdidos is None:
+    if _margem(b) is None or b.get("faixa") == "ALTA" or queda is None or queda < QUEDA_MIN or perdidos is None:
         return None
     return {"queda": queda, "perdidos": perdidos, "lula22": b["v22"]["lula"]}
 
@@ -151,7 +153,7 @@ def diagnosticar(b, mun):
                  f"por {_num(margem)} pontos ({fmt(dif_txt)} votos de diferença). ")
         if swing is not None:
             texto += f"Em 2022 o Lula tinha {pct(v22['lula'])} aqui e hoje tem {pct(b['p_lula'])}. "
-            texto += ("Essa queda forte mostra gente que ficou em casa ou mudou de voto — eleitor que dá pra recuperar. "
+            texto += ("Essa queda forte pode indicar gente que ficou em casa ou mudou de voto — eleitor que dá pra recuperar. "
                       if swing < -4 else "A base ainda está presente; falta organizá-la. ")
         if p_abst is not None:
             texto += (f"E {pct(p_abst)} das pessoas daqui não compareceram ({fmt(abst)} eleitores). "
@@ -191,7 +193,7 @@ def diagnosticar(b, mun):
     else:  # baixa
         faixa = b.get("faixa")
         texto = (f"Bairro de renda {faixa.lower() if faixa else 'sem classificação'} ({renda_txt}) onde {CANDIDATO} ganha com folga "
-                 f"({pct(b['p_flavio'])} × {pct(b['p_lula'])}). Virar este bairro custa caro — a energia da cidade rende mais nos bairros populares do mapeamento abaixo.")
+                 f"({pct(b['p_flavio'])} × {pct(b['p_lula'])}). Fazer o Lula ganhar aqui custa caro — a energia da cidade rende mais nos bairros populares do mapeamento abaixo.")
         acoes = [
             "Não concentrar mutirões de rua aqui.",
             "Só presença institucional e prestação de contas.",

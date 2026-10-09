@@ -33,7 +33,7 @@ export const caminhoBairro = (cd, g) => `/b/${encodeURIComponent(cd)}/${encodeUR
 export const caminhoCidade = (cd) => `/c/${encodeURIComponent(cd)}`;
 
 export const TIPO_ROTULO = {
-  virar: "Pra virar",
+  virar: "Pra Lula virar",
   urna: "Levar à urna",
   base: "Base firme",
   baixa: "Pouca prioridade",
@@ -51,4 +51,15 @@ export function lider(r) {
   if (r.p_lula > r.p_flavio) return "lula";
   if (r.p_flavio > r.p_lula) return "flavio";
   return "empate";
+}
+
+/* Investimento federal só dos anos do governo Lula (2023 em diante): 2022 ainda era o governo anterior.
+   Devolve {v, rot} ou null quando não há o detalhe ano a ano. */
+export function invLula(feitos) {
+  const pa = feitos && feitos.investimentos && feitos.investimentos.por_ano;
+  if (!pa) return null;
+  const anos = Object.keys(pa).filter((a) => Number(a) >= 2023 && Number(pa[a]) > 0).sort();
+  if (!anos.length) return null;
+  const v = anos.reduce((s, a) => s + Number(pa[a]), 0);
+  return { v, anos, rot: anos.length > 1 ? `${anos[0]}–${anos[anos.length - 1]}` : anos[0] };
 }

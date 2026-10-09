@@ -172,7 +172,7 @@ def test_meta_cidade_omite_zero_e_singular(client, monkeypatch):
     monkeypatch.setattr(servidor, "montar_cidade", fake)
     t = client.get(f"/c/{UBERLANDIA}").text
     desc = t.split('name="description" content="')[1].split('"')[0]
-    assert "1 bairro popular pra virar." in desc and "0 bairro" not in desc and "urna" not in desc
+    assert "1 bairro popular onde Lula pode virar." in desc and "0 bairro" not in desc and "urna" not in desc
 
 
 def test_pagina_escapa_html(client, monkeypatch):

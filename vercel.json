@@ -3,7 +3,7 @@
     {
       "src": "servidor.py",
       "use": "@vercel/python",
-      "config": { "maxLambdaSize": "50mb" }
+      "config": { "maxLambdaSize": "50mb", "includeFiles": "dados_api/**" }
     }
   ],
   "routes": [

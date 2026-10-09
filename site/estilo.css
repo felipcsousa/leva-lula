@@ -260,7 +260,7 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .fato-l{margin-top:3px; font:800 11px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase; color:var(--tinta-2)}
 .fato-s{font:600 12px/1.25 var(--fonte-corpo); color:var(--tinta-2)}
 .fato .ficha{margin-top:5px}
-.tend{margin:8px 0 0; font-size:13px; line-height:1.45}
+.tend{margin:16px 0 0; font-size:13px; line-height:1.45}
 .placar-bloco .proc .ficha{letter-spacing:.02em}
 .tend .ficha{margin-left:2px}
 .tend .agora{color:var(--verm)}
@@ -395,6 +395,7 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
   background:transparent; border:3px solid var(--tinta); border-bottom:none; margin-right:-3px; cursor:pointer;
 }
 .aba:last-child{margin-right:0}
+@media (max-width:420px){ .aba{font-size:11px; letter-spacing:.02em; padding:4px 2px} }
 .aba .aba-n{font:400 20px/1 var(--fonte-display); letter-spacing:0}
 .aba{position:relative; isolation:isolate}
 .aba::before{content:""; position:absolute; inset:0; z-index:-1; background:var(--tinta); transform:scaleY(0); transform-origin:50% 100%}
@@ -604,7 +605,6 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .rot-passos .ficha{margin-left:2px}
 .rot-copiar{margin-top:12px}
 .rot-status{min-height:1.2em; margin:8px 0 0; font:800 12px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase; color:var(--tinta-2)}
-@media (min-width:760px){ .rot-passos{display:grid; grid-template-columns:1fr 1fr; column-gap:24px} .rot-passos li:nth-child(2){border-top:none} }
 @media (prefers-reduced-motion:no-preference){
   .rot-papel.colando{animation:colar-roteiro .42s cubic-bezier(.2,.85,.25,1.05) backwards}
   @keyframes colar-roteiro{

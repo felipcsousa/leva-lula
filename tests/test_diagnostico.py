@@ -13,7 +13,7 @@ def bairro(**kw):
 
 def test_virar():
     d = dg.diagnosticar(bairro(), MUN)
-    assert d["tipo"] == "virar" and d["rotulo"] == "Pra virar"
+    assert d["tipo"] == "virar" and d["rotulo"] == "Pra Lula virar"
     assert "20 pontos" in d["texto"] and "200 votos de diferença" in d["texto"]
     assert "queda forte" in d["texto"]  # swing -10
     assert len(d["acoes"]) == 5
@@ -146,6 +146,15 @@ def test_alvos_perdemos_ordenacao_e_filtro():
     assert r2["perdemos"] == ["y", "x"]  # 100 votos cada; y caiu 20 pp, x 10 pp
 
 
-def test_diag_perdeu_no_bairro_sem_dado():
+def test_sem_dado_nao_entra_em_perdemos():
     d = dg.diagnosticar(bairro(p_flavio=None), MUN)
-    assert d["tipo"] == "sem_dado" and d["perdeu"]["queda"] == 10.0
+    assert d["tipo"] == "sem_dado" and d["perdeu"] is None
+    assert dg.alvos([bairro(g="s", p_flavio=None)], MUN)["perdemos"] == []
+
+
+def test_perdidos_que_arredondam_para_zero_sao_none():
+    b = bairro(p_lula=39.0, validos=40, v22={"lula": 40.0})  # 1,0 pt de 40 votos = 0,4 -> 0
+    assert dg.queda_de(b) == 1.0 and dg.perdidos_de(b) is None
+    b = bairro(p_lula=30.0, validos=3, v22={"lula": 40.0})   # queda 10, 0,3 voto -> 0: fora de perdemos
+    assert dg.perdidos_de(b) is None and dg.perdeu_de(b) is None
+    assert dg.alvos([b], MUN)["perdemos"] == []

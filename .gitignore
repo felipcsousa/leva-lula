@@ -7,3 +7,5 @@ __pycache__/
 malha_*/
 .DS_Store
 *.tmp
+.vercel
+.env*

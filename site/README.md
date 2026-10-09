@@ -25,7 +25,7 @@ Por isso:
   `GET /dados_api/...` ou `GET /data/...` devolve 404.
 - O front só fala com a API abaixo, que responde **apenas o município/bairro
   consultado** (tipos: `BairroResumo`, `BairroCompleto` = resumo + `validos`,
-  `v22`, `diag`; `Cidade` = `cd, nome, uf, resumo, bairros[], alvos{virar,urna}, feitos, tem_mapa`):
+  `v22`, `queda`, `perdidos`, `diag` (com `diag.perdeu = {queda, perdidos, lula22}` quando o bairro entra em "Perdemos"); `Cidade` = `cd, nome, uf, resumo, bairros[], alvos{virar,urna,perdemos}, feitos, tem_mapa`):
   - `GET /api/cep/{cep}` — ViaCEP no servidor → `{endereco, cidade, bairro, casamento}`
     (`casamento`: exato → tse → similar). CEP inexistente = 404; ViaCEP fora do ar = 503.
   - `GET /api/cidades?q=` — até 8 cidades para o autocomplete.
@@ -52,7 +52,7 @@ site/
   estilo.css           # tokens em :root + todos os componentes
   js/                  # módulos ES, sem build
     main.js            # estado, rotas (/, /b/{cd}/{g}, /c/{cd}), eventos
-    api.js  busca.js  bairro.js  cidade.js  mapa.js  formato.js  rastro.js  movimento.js
+    api.js  busca.js  bairro.js  cidade.js  mapa.js  formato.js  rastro.js  movimento.js  roteiro.js
 dados_api/             # JSONs por UF gerados pelo pipeline (FORA da raiz web)
   {UF}.json  indice.json
 ```

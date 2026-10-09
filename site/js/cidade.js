@@ -1,5 +1,5 @@
-/* Telas da cidade: lista de alvos ("Onde a cidade vira") e "A União na sua cidade". */
-import { B, esc, fmt, pct, pts, fmtMi, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
+/* Telas da cidade: lista de alvos ("Onde Lula vira a cidade") e "O governo Lula na sua cidade". */
+import { B, esc, fmt, pct, pts, fmtMi, invLula, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
 import { htmlPlacar, htmlBarra, fichaTse } from "./bairro.js";
 
 export const POR_VEZ = 8;
@@ -27,14 +27,14 @@ export function abaInicial(c) {
 }
 
 const ABAS = [
-  ["virar", "Pra virar"],
+  ["virar", "Lula vira"],
   ["urna", "Levar à urna"],
   ["perdemos", "Perdemos"],
   ["todos", "Todos"],
 ];
 
 const DICA = {
-  virar: `Bairros populares onde ${B} ganhou — do mais fácil ao mais duro de virar.`,
+  virar: `Bairros populares onde ${B} ganhou e Lula pode passar à frente — do mais fácil ao mais difícil.`,
   urna: "Bairros do Lula com abstenção acima da média — quem faltou aqui provavelmente vota nele.",
   perdemos: "Bairros onde Lula tinha mais voto em 2022 do que agora, fora os de renda alta. Quem já votou nele uma vez é a conversa mais fácil de retomar.",
   todos: "Todos os bairros da cidade, em ordem alfabética.",
@@ -51,8 +51,12 @@ function vazio(aba, c) {
 
 /* ---------- linha de edital ---------- */
 function metrica(b, aba) {
-  if (aba === "perdemos" && b.queda != null && b.perdidos != null) {
-    return `−<b>${pts(b.queda)} pts</b> · cerca de <b>${plural(b.perdidos, "voto", "votos")}</b>`;
+  if (aba === "perdemos") {
+    const q = b.queda;
+    if (q == null) return "sem dado de 2022";
+    if (q < 0) return `Lula subiu <b>${pts(q)} pts</b> desde 2022`;
+    if (q < 3) return "sem queda relevante desde 2022"; // linha do bairro aberto que não é da aba
+    return `−<b>${pts(q)} pts</b>${b.perdidos != null ? ` · cerca de <b>${plural(b.perdidos, "voto", "votos")}</b>` : ""}${b.faixa === "ALTA" ? " · renda alta" : ""}`;
   }
   if (b.tipo === "sem_dado" || b.p_lula == null) return "sem dado";
   if (aba === "virar") return `dif. <b>${plural(Math.abs((b.lula || 0) - (b.flavio || 0)), "voto", "votos")}</b>`;
@@ -117,7 +121,7 @@ export function htmlLista(e) {
   const c = e.cidade, r = c.resumo;
   return `
   <section class="cartaz alvos rasgo-baixo torto-a" aria-labelledby="alvosT">
-    <h2 id="alvosT" tabindex="-1">Onde a cidade vira</h2>
+    <h2 id="alvosT" tabindex="-1">Onde Lula vira a cidade</h2>
     <div class="placar-bloco menor">${htmlPlacar(r, { pequeno: true })}</div>
     <p class="aviso-mun">Cidade inteira: Lula <b>${pct(r.p_lula)}</b> × ${B} <b>${pct(r.p_flavio)}</b>${r.p_abst != null ? ` · abstenção ${pct(r.p_abst)} (${plural(r.abst, "eleitor", "eleitores")} em casa)` : ""}</p>
     <div id="alvosCorpo">${htmlListaCorpo(e)}</div>
@@ -125,7 +129,7 @@ export function htmlLista(e) {
   </section>`;
 }
 
-/* ---------- A União na sua cidade ---------- */
+/* ---------- O governo Lula na sua cidade ---------- */
 const FUNCAO_CIDADAO = {
   "SAUDE": "saúde", "EDUCACAO": "educação", "TRANSPORTES": "transporte e estradas",
   "ASSISTENCIA SOCIAL": "assistência social", "SANEAMENTO": "saneamento",
@@ -160,14 +164,15 @@ export function htmlFeitos(e) {
 
   const funcoes = Object.entries(inv.top_funcoes || {}).slice(0, 2)
     .map(([f, v]) => `${nomeFuncao(f)} (${fmtMi(v)})`).join(" e ");
-  const anos = Object.entries(inv.por_ano || {}).filter(([, v]) => v > 0);
+  const il = invLula(feitos);
+  const anos = Object.entries(inv.por_ano || {}).filter(([a, v]) => v > 0 && (!il || Number(a) >= 2023));
   const porAno = anos.length > 1 ? " · " + anos.map(([a, v]) => `${esc(a)}: ${fmtMi(v)}`).join(" · ") : "";
 
   const args = (feitos.argumentos || []).filter((a) => !ehDoPT(a));
   const linha = (a) => `<li>${esc(a)}</li>`;
 
   const numeros = [
-    t.inv > 0 ? `<div class="n largo"><div class="v">${fmtMi(t.inv)}</div><div class="l">investimentos da União na cidade${porAno}</div></div>` : "",
+    t.inv > 0 ? `<div class="n largo"><div class="v">${fmtMi(il ? il.v : t.inv)}</div><div class="l">${il ? `investidos pelo governo Lula na cidade (${esc(il.rot)})` : "investimentos do governo federal na cidade"}${porAno}</div></div>` : "",
     funcoes ? `<div class="n largo"><div class="l">onde mais entrou: <b>${esc(funcoes)}</b></div></div>` : "",
     t.em > 0 ? `<div class="n"><div class="v">${fmtMi(t.em)}</div><div class="l">emendas parlamentares pagas</div><span class="ficha">STN · Tesouro</span></div>` : "",
     t.pt > 0 ? `<div class="n lula"><div class="v">${fmtMi(t.pt)}</div><div class="l">de autoria do PT</div><span class="ficha">partido do autor · Portal da Transparência</span></div>` : "",
@@ -175,8 +180,8 @@ export function htmlFeitos(e) {
 
   return `
   <section class="cartaz feitos rasgo-topo rasgo-baixo torto-b" aria-labelledby="feitosT">
-    <h2 id="feitosT" tabindex="-1">A União na sua cidade</h2>
-    <p class="sub">O que chegou de Brasília em ${esc(periodo)} — números oficiais do Tesouro Nacional.</p>
+    <h2 id="feitosT" tabindex="-1">O governo Lula na sua cidade</h2>
+    <p class="sub">O que o governo federal mandou pra cá — números oficiais do Tesouro Nacional.</p>
     <div class="numeros meia-tom">${numeros}</div>
     ${t.pt > 0 ? `<p class="nota-pt">As emendas do PT viraram ${fmtMi(t.pt)} aqui — dinheiro que vira obra, posto de saúde e merenda.</p>` : ""}
     ${args.length ? `
@@ -195,7 +200,7 @@ export function textoZapCidade(c) {
   const v = c.alvos && c.alvos.virar ? c.alvos.virar.length : 0;
   return `${c.nome}-${c.uf}: Lula ${pct(r.p_lula)} × ${B} ${pct(r.p_flavio)} nos votos válidos` +
     (r.p_abst != null ? ` · abstenção ${pct(r.p_abst)}` : "") +
-    (v ? ` · ${plural(v, "bairro", "bairros")} pra virar` : "") +
+    (v ? ` · ${plural(v, "bairro", "bairros")} onde Lula pode virar` : "") +
     ".\n\nConfira o seu bairro:";
 }
 
@@ -204,6 +209,7 @@ export function textoZapUniao(c) {
   if (!f) return textoZapCidade(c);
   const t = totais(f);
   const primeiro = (f.argumentos || []).find((a) => !ehDoPT(a)) || "";
-  return `Na sua cidade (${c.nome}-${c.uf}), a União investiu ${fmtMi(t.inv)} e chegaram ${fmtMi(t.em)} em emendas parlamentares` +
+  const il = invLula(f);
+  return `Na sua cidade (${c.nome}-${c.uf}), ${il ? `o governo Lula investiu ${fmtMi(il.v)} (${il.rot})` : `o governo federal investiu ${fmtMi(t.inv)}`} e chegaram ${fmtMi(t.em)} em emendas parlamentares` +
     (t.pt > 0 ? ` — ${fmtMi(t.pt)} delas de autoria do PT` : "") + `. ${primeiro}`.trimEnd() + "\n\nConfira:";
 }
