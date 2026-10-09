@@ -139,6 +139,91 @@ const LAMBES = [
     fonte: (c) => fonteComMes(fonteSocial(c, "bolsa_familia"), c.social.bf.ref),
   },
   {
+    id: "mais-medicos",
+    local: "saude",
+    texto: "~BOLSONARO~ ESGAZIOU O MAIS MÉDICOS",
+    fecho: "*LULA* REATIVOU COM 15 MIL MÉDICOS.",
+    fonte: "Ministério da Saúde · Portaria GM/MS 3.412/2023 · Casa Civil, fev/2023",
+  },
+  {
+    id: "continua-escola",
+    local: "escola",
+    texto: "O *CONTINUA NA ESCOLA* EXISTE PORQUE O LULA CRIOU",
+    fecho: "~FLÁVIO~ E O PL QUEREM CORTAR.",
+    fonte: "Ministério da Educação · Lei 14.635/2023, sancionada em 08/08/2023",
+  },
+  {
+    id: "emendas-pt",
+    local: "qualquer",
+    quando: (c) => !!(c.feitos && c.feitos.emendas_pt && c.feitos.emendas_pt.total_2022_2026 > 0),
+    texto: (c) => {
+      const v = c.feitos.emendas_pt.total_2022_2026;
+      const fmt = (x) => x >= 1e6
+        ? `R$ ${(v/1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1})} MILHÕES`
+        : `R$ ${(v/1e3).toLocaleString("pt-BR", {maximumFractionDigits: 0})} MIL`;
+      return `EMENDAS DE AUTORIA DO PT JÁ VIRARAM ${fmt(v)} NA SUA CIDADE`;
+    },
+    fecho: "DINHEIRO QUE VIRA OBRA, POSTA DE SAÚDE E MERENDA.",
+    fonte: (c) => `Portal da Transparência · STN · ${c.feitos ? c.feitos.periodo || "2022–2026" : "2022–2026"}`,
+  },
+  {
+    id: "investimentos-uniao",
+    local: "qualquer",
+    quando: (c) => !!(c.feitos && c.feitos.investimentos && c.feitos.investimentos.total_2022_2026 > 0),
+    texto: (c) => {
+      const v = c.feitos.investimentos.total_2022_2026;
+      const fmt = (x) => x >= 1e6
+        ? `R$ ${(x/1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1})} MILHÕES`
+        : `R$ ${(x/1e3).toLocaleString("pt-BR", {maximumFractionDigits: 0})} MIL`;
+      const top = c.feitos.investimentos.top_funcoes;
+      const areas = top ? Object.entries(top).slice(0, 2).map(([f]) => f.toLowerCase()).join(" e ") : "";
+      return `A UNIÃO INVESTIU ${fmt(v)} NA SUA CIDADE`;
+    },
+    fecho: (c) => {
+      const top = c.feitos.investimentos.top_funcoes;
+      if (!top) return "NÚMEROS DO TESOURO NACIONAL.";
+      const areas = Object.entries(top).slice(0, 2).map(([f]) => f.toLowerCase()).join(" e ");
+      return `ONDE MAIS ENTROU: ${areas}.`;
+    },
+    fonte: (c) => `Tesouro Transparente / STN · ${c.feitos ? c.feitos.periodo || "2022–2026" : "2022–2026"}`,
+  },
+  {
+    id: "gaz",
+    local: "feira",
+    texto: "COM O *LULA* O BOTIJÃO DE GÁS CAIU PRA METADE",
+    fecho: "COM ~BOLSONARO~ VOCÊ PAGAVA O DOBRO.",
+    fonte: "ANP · Série histórica do preço médio do GLP 13kg, 2022 vs 2025",
+  },
+  {
+    id: "comunidade",
+    local: "qualquer",
+    texto: "O *PT* PAGOU A REFORMA DA SUA COMUNIDADE",
+    fecho: "~FLÁVIO~ SÓ PEDIU VOTO.",
+    fonte: "Portal da Transparência · emendas de autoria do PT",
+    quando: (c) => !!(c.feitos && c.feitos.emendas_pt && c.feitos.emendas_pt.total_2022_2026 > 0),
+  },
+  {
+    id: "6x1-domingo",
+    local: "qualquer",
+    texto: "~FLÁVIO~ VOTOU CONTRA O FIM DA ESCALA 6X1",
+    fecho: "SEU DOMINGO NÃO É DELE.",
+    fonte: FONTE_6X1,
+  },
+  {
+    id: "6x1-familia",
+    local: "qualquer",
+    texto: "QUEM TRABALHA 6X1 NÃO TEM TEMPO PRA FAMÍLIA",
+    fecho: "~FLÁVIO~ QUER QUE CONTINUE ASSIM.",
+    fonte: FONTE_6X1,
+  },
+  {
+    id: "6x1-brasil",
+    local: "qualquer",
+    texto: "~FLÁVIO~ ACHA QUE VOCÊ DESCANSANDO QUEBRA O BRASIL",
+    fecho: "*LULA* ACHA QUE VOCÊ MERECE 2 DIAS.",
+    fonte: FONTE_6X1,
+  },
+  {
     id: "urna-local",
     local: "urna",
     quando: (c, b) => !!abstencao(c, b),
