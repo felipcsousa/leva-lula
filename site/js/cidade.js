@@ -1,5 +1,5 @@
 /* Telas da cidade: lista de alvos ("Onde a cidade vira") e "A União na sua cidade". */
-import { B, esc, fmt, pct, fmtMi, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
+import { B, esc, fmt, pct, pts, fmtMi, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
 import { htmlPlacar, htmlBarra, fichaTse } from "./bairro.js";
 
 export const POR_VEZ = 8;
@@ -12,7 +12,7 @@ function indice(c) {
     const porG = new Map(c.bairros.map((b) => [b.g, b]));
     const doAlvo = (gs) => (gs || []).map((g) => porG.get(g)).filter(Boolean);
     const todos = [...c.bairros].sort((a, b) => nomeBairro(a).localeCompare(nomeBairro(b), "pt-BR"));
-    i = { virar: doAlvo(c.alvos && c.alvos.virar), urna: doAlvo(c.alvos && c.alvos.urna), todos };
+    i = { virar: doAlvo(c.alvos && c.alvos.virar), urna: doAlvo(c.alvos && c.alvos.urna), perdemos: doAlvo(c.alvos && c.alvos.perdemos), todos };
     cache.set(c, i);
   }
   return i;
@@ -29,12 +29,14 @@ export function abaInicial(c) {
 const ABAS = [
   ["virar", "Pra virar"],
   ["urna", "Levar à urna"],
+  ["perdemos", "Perdemos"],
   ["todos", "Todos"],
 ];
 
 const DICA = {
   virar: `Bairros populares onde ${B} ganhou — do mais fácil ao mais duro de virar.`,
   urna: "Bairros do Lula com abstenção acima da média — quem faltou aqui provavelmente vota nele.",
+  perdemos: "Bairros onde Lula tinha mais voto em 2022 do que agora, fora os de renda alta. Quem já votou nele uma vez é a conversa mais fácil de retomar.",
   todos: "Todos os bairros da cidade, em ordem alfabética.",
 };
 
@@ -43,11 +45,15 @@ function vazio(aba, c) {
     return `Nenhum bairro popular onde ${B} tenha ganho — aqui a disputa não é bairro a bairro: o que decide é levar quem está em casa à urna.`;
   }
   if (aba === "urna") return "Nenhum bairro do Lula com abstenção muito acima da média.";
+  if (aba === "perdemos") return "Nenhum bairro com queda relevante desde 2022.";
   return `Não há bairros com dados em ${c.nome}.`;
 }
 
 /* ---------- linha de edital ---------- */
 function metrica(b, aba) {
+  if (aba === "perdemos" && b.queda != null && b.perdidos != null) {
+    return `−<b>${pts(b.queda)} pts</b> · cerca de <b>${plural(b.perdidos, "voto", "votos")}</b>`;
+  }
   if (b.tipo === "sem_dado" || b.p_lula == null) return "sem dado";
   if (aba === "virar") return `dif. <b>${plural(Math.abs((b.lula || 0) - (b.flavio || 0)), "voto", "votos")}</b>`;
   if (aba === "urna") return `<b>${pct(b.p_abst)}</b> faltaram${b.abst != null ? ` · ${plural(b.abst, "pessoa", "pessoas")}` : ""}`;

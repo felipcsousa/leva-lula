@@ -4,6 +4,7 @@
 import * as api from "./api.js";
 import { iniciarBusca } from "./busca.js";
 import { htmlManchete, htmlOQueFazer, gravarFeito, textoZapBairro } from "./bairro.js";
+import { htmlRoteiro, ligarRoteiro } from "./roteiro.js";
 import { htmlLista, htmlListaCorpo, htmlFeitos, abaInicial, textoZapCidade, textoZapUniao } from "./cidade.js";
 import { htmlMapa, htmlMapaCorpo, montarMapa } from "./mapa.js";
 import { track } from "./rastro.js";
@@ -31,7 +32,10 @@ function htmlResultado(e) {
   const c = e.cidade;
   const mapa = c.tem_mapa ? htmlMapa(e) : "";
   const oque = e.bairro ? htmlOQueFazer(e) : "";
-  const miolo = oque && mapa ? `<div class="duo com-mapa">${oque}${mapa}</div>` : oque + mapa;
+  const roteiro = e.bairro ? htmlRoteiro(e) : "";
+  const esq = oque + roteiro;
+  // no desktop, "O que fazer" e "Como puxar a conversa" empilham numa coluna e o mapa fica ao lado
+  const miolo = esq && mapa ? `<div class="duo com-mapa"><div class="duo-col">${esq}</div>${mapa}</div>` : esq + mapa;
   return htmlManchete(e) + miolo + htmlLista(e) + htmlFeitos(e);
 }
 
@@ -404,6 +408,8 @@ document.addEventListener("click", (ev) => {
 
   if (t.closest("[data-retry]") && ultimaTentativa) ir(ultimaTentativa.caminho, { modo: "push", viaCep: ultimaTentativa.viaCep });
 });
+
+ligarRoteiro(raiz, () => estado);
 
 /* setas entre as abas */
 document.addEventListener("keydown", (ev) => {

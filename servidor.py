@@ -198,7 +198,8 @@ def resumo_bairro(b, mun):
     return {"g": b["g"], "nome": dg.nome_exibicao(b), "rural": b.get("rural"), "renda": b.get("renda"),
             "faixa": b.get("faixa"), "lula": b.get("lula"), "flavio": b.get("flavio"),
             "p_lula": b.get("p_lula"), "p_flavio": b.get("p_flavio"), "aptos": b.get("aptos"),
-            "abst": b.get("abst"), "p_abst": b.get("p_abst"), "tipo": dg.tipo_de(b, mun)}
+            "abst": b.get("abst"), "p_abst": b.get("p_abst"), "tipo": dg.tipo_de(b, mun),
+            "queda": dg.queda_de(b), "perdidos": dg.perdidos_de(b)}
 
 
 def completo_bairro(b, mun):

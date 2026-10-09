@@ -86,8 +86,18 @@ function htmlTendencia(b) {
   let t = `Em 2022: Lula <b>${pct(v.lula)}</b>`;
   if (v.flavio != null) t += ` × ${B} <b>${pct(v.flavio)}</b>`;
   if (v.abst22 != null) t += ` · abstenção <b>${pct(v.abst22)}</b>`;
-  t += ` <span class="ficha mini">TSE</span> Lula hoje: <b class="agora">${delta}</b>`;
-  return `<p class="tend">${t}</p>`;
+  const perdeu = b.diag && b.diag.perdeu;
+  // com "perdeu", a variação já está na frase em destaque logo abaixo
+  t += ` <span class="ficha mini">TSE</span>` + (perdeu ? "" : ` Lula hoje: <b class="agora">${delta}</b>`);
+  return `<p class="tend">${t}</p>${htmlPerdeu(b)}`;
+}
+
+/* "Quem a gente perdeu": só com diag.perdeu (queda >= 3 pts, renda não alta). É estimativa: percentual de 2022 aplicado aos válidos de 2026. */
+export function htmlPerdeu(b) {
+  const p = b && b.diag && b.diag.perdeu;
+  if (!p || p.lula22 == null || b.p_lula == null || p.perdidos == null) return "";
+  return `<p class="perdeu">Aqui Lula tinha <b>${pct(p.lula22)}</b> em 2022 e hoje tem <b class="agora">${pct(b.p_lula)}</b>: cerca de <b>${plural(p.perdidos, "voto", "votos")}</b> a menos. ` +
+    `<span class="ficha mini">TSE · 1º turno 2022 × 2026 · estimativa</span></p>`;
 }
 
 /* ---------- cartaz-manchete ---------- */

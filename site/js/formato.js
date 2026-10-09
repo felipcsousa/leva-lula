@@ -9,6 +9,10 @@ export const pct = (x) =>
     ? "—"
     : Number(x).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
 
+/* pontos percentuais com 1 casa: 8,3 */
+export const pts = (x) =>
+  x == null || Number.isNaN(Number(x)) ? "—" : Math.abs(Number(x)).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 

@@ -34,11 +34,11 @@ def test_municipio_formato_novo(client):
     assert len(c["bairros"]) > 10 and isinstance(c["tem_mapa"], bool)
     b0 = c["bairros"][0]
     assert set(b0) == {"g", "nome", "rural", "renda", "faixa", "lula", "flavio", "p_lula", "p_flavio",
-                       "aptos", "abst", "p_abst", "tipo"}
+                       "aptos", "abst", "p_abst", "tipo", "queda", "perdidos"}
     assert all(b["nome"] for b in c["bairros"])
-    assert set(c["alvos"]) == {"virar", "urna"}
+    assert set(c["alvos"]) == {"virar", "urna", "perdemos"}
     gs = {b["g"] for b in c["bairros"]}
-    assert set(c["alvos"]["virar"]) <= gs and set(c["alvos"]["urna"]) <= gs
+    assert set(c["alvos"]["virar"]) <= gs and set(c["alvos"]["urna"]) <= gs and set(c["alvos"]["perdemos"]) <= gs
     assert "feitos" in c
 
 
@@ -331,3 +331,36 @@ def test_toda_uf_tem_prefixo_ibge(client):
     r = client.get("/api/municipio/4106902")  # Curitiba
     assert r.status_code == 200
     assert r.json()["cidade"]["uf"] == "PR"
+
+
+def test_perdemos_no_contrato_da_cidade_e_do_bairro(client):
+    c = client.get(f"/api/municipio/{UBERLANDIA}").json()["cidade"]
+    por_g = {b["g"]: b for b in c["bairros"]}
+    perdemos = c["alvos"]["perdemos"]
+    assert perdemos and set(perdemos) <= set(por_g)
+    votos = [por_g[g]["perdidos"] for g in perdemos]
+    assert votos == sorted(votos, reverse=True)
+    for g in perdemos:
+        b = por_g[g]
+        assert b["faixa"] != "ALTA" and b["queda"] >= 3.0 and isinstance(b["perdidos"], int)
+    # contrato do bairro: queda/perdidos no resumo e diag.perdeu coerente com a lista
+    g0 = perdemos[0]
+    r = client.get(f"/api/bairro/{UBERLANDIA}/{g0}")
+    assert r.status_code == 200
+    bj = r.json()["bairro"]
+    assert bj["queda"] == por_g[g0]["queda"] and bj["perdidos"] == por_g[g0]["perdidos"]
+    p = bj["diag"]["perdeu"]
+    assert p == {"queda": bj["queda"], "perdidos": bj["perdidos"], "lula22": bj["v22"]["lula"]}
+    # quem não está na lista não tem diag.perdeu
+    for g in list(por_g)[:40]:
+        if g not in perdemos:
+            assert client.get(f"/api/bairro/{UBERLANDIA}/{g}").json()["bairro"]["diag"]["perdeu"] is None
+
+
+def test_feitos_expoe_investimentos_estruturados(client):
+    f = client.get(f"/api/municipio/{UBERLANDIA}").json()["cidade"]["feitos"]
+    inv = f["investimentos"]
+    assert isinstance(inv["total_2022_2026"], (int, float)) and isinstance(inv["top_funcoes"], dict)
+    assert all(isinstance(v, (int, float)) for v in inv["top_funcoes"].values())
+    assert f["periodo"]  # texto do período, ex.: "2022–2026"
+    assert f["fonte"]

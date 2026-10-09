@@ -92,3 +92,60 @@ def test_nome_exibicao():
     assert dg.nome_exibicao({"nome": "Centro", "rural": 0}) == "Centro"
     assert dg.nome_exibicao({"nome": "", "rural": 1}) == "Zona rural"
     assert dg.nome_exibicao({"nome": None, "rural": 0}) == "Sem bairro delimitado"
+
+
+# ---------------------------------------------------------------- quem a gente perdeu
+def test_queda_e_perdidos():
+    b = bairro(p_lula=33.8, validos=2400, v22={"lula": 42.1, "flavio": 50, "validos": 2000})
+    assert dg.queda_de(b) == 8.3
+    assert dg.perdidos_de(b) == round(8.3 / 100 * 2400)  # 199
+    assert dg.perdeu_de(b) == {"queda": 8.3, "perdidos": 199, "lula22": 42.1}
+
+
+def test_queda_sem_dado_de_2022_ou_de_2026():
+    assert dg.queda_de(bairro(v22=None)) is None
+    assert dg.queda_de(bairro(v22={})) is None
+    assert dg.queda_de(bairro(p_lula=None)) is None
+    assert dg.perdidos_de(bairro(v22=None)) is None
+    assert dg.perdeu_de(bairro(v22=None)) is None
+    assert dg.perdidos_de(bairro(validos=None)) is None
+
+
+def test_lula_subiu_tem_queda_negativa_e_nao_perde_voto():
+    b = bairro(p_lula=45.0, v22={"lula": 40.0})
+    assert dg.queda_de(b) == -5.0
+    assert dg.perdidos_de(b) is None and dg.perdeu_de(b) is None
+    assert dg.diagnosticar(b, MUN)["perdeu"] is None
+
+
+def test_perdemos_limite_e_renda_alta():
+    assert dg.QUEDA_MIN == 3.0
+    assert dg.perdeu_de(bairro(p_lula=37.0, v22={"lula": 40.0}))["queda"] == 3.0   # no limite entra
+    assert dg.perdeu_de(bairro(p_lula=37.1, v22={"lula": 40.0})) is None          # 2,9 fica de fora
+    assert dg.perdeu_de(bairro(faixa="ALTA", p_lula=20.0)) is None                  # renda alta fora
+    assert dg.perdeu_de(bairro(faixa="MEDIA", p_lula=30.0))["queda"] == 10.0
+
+
+def test_alvos_perdemos_ordenacao_e_filtro():
+    bs = [
+        bairro(g="a", p_lula=30.0, validos=1000),                       # 10 pp, 100 votos
+        bairro(g="b", p_lula=34.0, validos=3000),                       # 6 pp, 180 votos -> primeiro
+        bairro(g="c", p_lula=30.0, validos=1000),                       # empata com a: g desempata
+        bairro(g="d", p_lula=35.0, validos=2000, v22={"lula": 45.0}),   # 10 pp, 200 votos -> primeiro
+        bairro(g="e", faixa="ALTA", p_lula=10.0, validos=9000),         # renda alta fora
+        bairro(g="f", p_lula=38.0, validos=9000),                       # 2 pp fora
+        bairro(g="h", p_lula=50.0, validos=9000),                       # subiu fora
+        bairro(g="i", v22=None, validos=9000),                          # sem 2022 fora
+        bairro(g="j", p_lula=34.0, validos=1800),                       # 6 pp, 108 votos
+    ]
+    r = dg.alvos(bs, MUN)
+    assert r["perdemos"] == ["d", "b", "j", "a", "c"]
+    # desempate por queda: mesmos votos, maior queda primeiro
+    r2 = dg.alvos([bairro(g="x", p_lula=30.0, validos=1000, v22={"lula": 40.0}),
+                   bairro(g="y", p_lula=20.0, validos=500, v22={"lula": 40.0})], MUN)
+    assert r2["perdemos"] == ["y", "x"]  # 100 votos cada; y caiu 20 pp, x 10 pp
+
+
+def test_diag_perdeu_no_bairro_sem_dado():
+    d = dg.diagnosticar(bairro(p_flavio=None), MUN)
+    assert d["tipo"] == "sem_dado" and d["perdeu"]["queda"] == 10.0
