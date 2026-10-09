@@ -18,6 +18,8 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+import agrupamento
+
 ANO_N = "2026"   # eleição nova (linha principal)
 ANO_V = "2022"   # eleição de referência (tendência)
 UFES = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO ZZ".split()
@@ -166,14 +168,20 @@ muns_com_local = {(uf, mun) for (uf, mun, z, l) in elei_n}
 SITE.mkdir(parents=True, exist_ok=True)
 resultado = {}  # uf -> {"municipio": {...}, "bairro": [...]}
 
-def chave_grupo(attrs, uf):
+nivel_mun = {}  # cd_mun -> "bairro" | "subdistrito" | "distrito" (agrupamento.nivel_municipio)
+
+
+def chave_grupo(attrs, uf, mun_cd):
+    """Chave do grupo de um local. O nível é o do município DO LOCAL (mun_cd). Se a coordenada do TSE cai
+    num setor de outro município (erro pontual), nos níveis distrito/subdistrito o local vai para SEMBAIRRO
+    em vez de criar um grupo com a unidade do município vizinho; no nível bairro vale a regra de sempre."""
     if not attrs:
         return "SEMBAIRRO"
-    if attrs["cd_bairro"]:
-        return attrs["cd_bairro"]
-    if uf == "DF" and attrs["cd_sub"]:
-        return "S:" + attrs["cd_sub"]  # Brasília: regiões administrativas = subdistritos
-    return "RURAL" if attrs["rural"] else "SEMBAIRRO"
+    nivel = nivel_mun.get(mun_cd, agrupamento.BAIRRO)
+    if nivel != agrupamento.BAIRRO and attrs["cd_mun"] != mun_cd:
+        return "SEMBAIRRO"
+    return agrupamento.chave_grupo(nivel, attrs["cd_bairro"], attrs["cd_sub"], attrs["cd_dist"],
+                                   attrs["rural"], uf)
 
 
 def agregar(uf, grupos_locais, votos, elei, cd_de):
@@ -184,7 +192,7 @@ def agregar(uf, grupos_locais, votos, elei, cd_de):
     for k, attrs in grupos_locais:
         _, mun, _, _ = k
         mun_cd = cd_de(mun)
-        g = chave_grupo(attrs, uf)
+        g = chave_grupo(attrs, uf, mun_cd)
         v = votos.get(k, {})
         e = elei.get(k, {})
         pg = por_grupo[(mun_cd, g)]
@@ -194,7 +202,10 @@ def agregar(uf, grupos_locais, votos, elei, cd_de):
         pg["aptos"] += e.get("aptos", 0)
         pg["comp"] += sum(v.values())
         if attrs:
-            nomes_grupo[(mun_cd, g)] = attrs["nm_bairro"] or attrs["nm_sub"] or ""
+            nivel = nivel_mun.get(mun_cd, agrupamento.BAIRRO)
+            if nivel == agrupamento.BAIRRO or attrs["cd_mun"] == mun_cd:
+                nomes_grupo[(mun_cd, g)] = agrupamento.nome_grupo(
+                    nivel, attrs["nm_bairro"], attrs["nm_sub"], attrs["nm_dist"])
             if e.get("bairro_tse"):
                 tse_nomes[(mun_cd, g)].add(e["bairro_tse"])
             rs = renda_setor.get(attrs["cd_setor"])
@@ -202,7 +213,7 @@ def agregar(uf, grupos_locais, votos, elei, cd_de):
                 rendas[(mun_cd, g)].append(rs)
     out = []
     for (mun_cd, g), pg in por_grupo.items():
-        renda = renda_bairro.get(g) if g not in ("RURAL", "SEMBAIRRO") and not g.startswith("S:") else None
+        renda = renda_bairro.get(g) if g not in ("RURAL", "SEMBAIRRO") and not g.startswith(("S:", "D:")) else None
         if renda is None and rendas.get((mun_cd, g)):
             renda = sum(rendas[(mun_cd, g)]) / len(rendas[(mun_cd, g)])
         abst = max(pg["aptos"] - pg["comp"], 0)
@@ -242,21 +253,28 @@ for uf in UFES:
     i_set, i_sit = campos.index("CD_SETOR"), campos.index("SITUACAO")
     i_bcd, i_bnm = campos.index("CD_BAIRRO"), campos.index("NM_BAIRRO")
     i_scd, i_snm = campos.index("CD_SUBDIST"), campos.index("NM_SUBDIST")
+    i_dcd, i_dnm = campos.index("CD_DIST"), campos.index("NM_DIST")
     cd_mun_por_nome = {}
     geoms, attrs = [], []
+    unidades_mun = defaultdict(list)  # cd_mun -> (cd_bairro, cd_sub, cd_dist) de todos os setores
     for sr in sf.iterShapeRecords():
         rec = sr.record
         mcd, mnm = rec[i_mun_cd], rec[i_mun_nm]
         cd_mun_por_nome[norm(mnm)] = mcd
         if (uf, norm(mnm)) in muns_com_local:
+            unidades_mun[mcd].append((rec[i_bcd], rec[i_scd], rec[i_dcd]))
             g = shape(sr.shape.__geo_interface__)
             if g.is_empty:
                 continue
             geoms.append(g)
             attrs.append({"cd_setor": rec[i_set], "cd_bairro": rec[i_bcd],
                           "nm_bairro": rec[i_bnm], "rural": rec[i_sit] != "Urbana",
-                          "cd_sub": rec[i_scd], "nm_sub": rec[i_snm]})
+                          "cd_sub": rec[i_scd], "nm_sub": rec[i_snm],
+                          "cd_mun": mcd, "cd_dist": rec[i_dcd], "nm_dist": rec[i_dnm]})
     sf.close()
+    for mcd, lst in unidades_mun.items():
+        nivel_mun[mcd] = agrupamento.nivel_municipio(lst)
+    del unidades_mun
 
     # nomes de município do TSE ausentes na malha: alias explícito + similaridade
     nomes_uf = sorted({k[1] for k in elei_n if k[0] == uf})
@@ -351,6 +369,7 @@ for uf, blocos in resultado.items():
             "p_lula": pct(tot["a"], tot["val"]), "p_flavio": pct(tot["b"], tot["val"]),
             "aptos": tot["aptos"], "abst": tot["abst"], "p_abst": pct(tot["abst"], tot["aptos"]),
             "bairros": len(grupos),
+            "unidade": nivel_mun.get(mcd, agrupamento.BAIRRO),
         }
     payload = {"uf": uf, "municipio": muns, "bairro": bairros}
     with open(SITE / f"{uf}.json", "w", encoding="utf-8") as f:

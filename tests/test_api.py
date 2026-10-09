@@ -42,6 +42,32 @@ def test_municipio_formato_novo(client):
     assert "feitos" in c
 
 
+def test_municipio_unidade(client):
+    c = client.get(f"/api/municipio/{UBERLANDIA}").json()["cidade"]
+    assert c["unidade"] in {"bairro", "subdistrito", "distrito"}
+    assert "unidade" not in c["resumo"]
+
+
+def test_unidade_vem_do_dado_e_padrao_bairro():
+    base = {"lula": 1, "flavio": 1, "validos": 2, "p_lula": 50.0, "p_flavio": 50.0, "aptos": 3, "abst": 1, "p_abst": 33.3}
+    d = {"municipio": {"3550308": {**base, "bairros": 0, "unidade": "distrito"}, "3170206": {**base, "bairros": 0}},
+         "por_mun": {}, "por_g": {}, "cidades": {}}
+    assert servidor.montar_cidade("3550308", d)["unidade"] == "distrito"
+    assert "unidade" not in servidor.montar_cidade("3550308", d)["resumo"]
+    assert servidor.montar_cidade("3170206", d)["unidade"] == "bairro"
+
+
+def test_bairro_com_grupo_de_distrito(client):
+    if not (servidor.DADOS / "SP.json").exists():
+        pytest.skip("sem SP.json")
+    sp = servidor.dados_uf("SP")
+    g = next((b["g"] for b in sp["por_mun"].get("3550308", []) if b["g"].startswith("D:")), None)
+    if g is None:
+        pytest.skip("dados atuais sem distritos")
+    r = client.get(f"/api/bairro/3550308/{g}")
+    assert r.status_code == 200 and r.json()["bairro"]["g"] == g
+
+
 def test_municipio_invalido(client):
     assert client.get("/api/municipio/123").status_code == 400
     assert client.get("/api/municipio/9999999").status_code == 404

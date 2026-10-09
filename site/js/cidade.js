@@ -117,6 +117,15 @@ export function htmlListaCorpo(e) {
     </div>`;
 }
 
+/* nota discreta quando o IBGE não delimita bairros e a divisão é por distrito/subdistrito (Brasília, que já
+   tinha essa divisão sem aviso, fica de fora) */
+function htmlNotaUnidade(c) {
+  if (!c.unidade || c.unidade === "bairro" || c.uf === "DF") return "";
+  const reais = (c.bairros || []).filter((b) => b.g !== "RURAL" && b.g !== "SEMBAIRRO").length;
+  if (reais < 2) return ""; // um grupo só não é divisão: a nota não informaria nada
+  return `<p class="aviso-mun nota-unidade">O IBGE não delimita bairros em ${esc(c.nome)}: aqui a divisão é por ${esc(c.unidade)}.</p>`;
+}
+
 export function htmlLista(e) {
   const c = e.cidade, r = c.resumo;
   return `
@@ -124,6 +133,7 @@ export function htmlLista(e) {
     <h2 id="alvosT" tabindex="-1">Onde Lula vira a cidade</h2>
     <div class="placar-bloco menor">${htmlPlacar(r, { pequeno: true })}</div>
     <p class="aviso-mun">Cidade inteira: Lula <b>${pct(r.p_lula)}</b> × ${B} <b>${pct(r.p_flavio)}</b>${r.p_abst != null ? ` · abstenção ${pct(r.p_abst)} (${plural(r.abst, "eleitor", "eleitores")} em casa)` : ""}</p>
+    ${htmlNotaUnidade(c)}
     <div id="alvosCorpo">${htmlListaCorpo(e)}</div>
     <p class="proc">${fichaTse(2026)} <span class="ficha">Fonte: IBGE · Censo 2022</span></p>
   </section>`;

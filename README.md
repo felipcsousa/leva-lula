@@ -62,6 +62,13 @@ seguintes para outra cidade da mesma UF são rápidas).
 3. O setor traz o **CD_BAIRRO** do IBGE → junto com a renda do setor (V06004
    média, V06006 mediana do rendimento mensal dos responsáveis) e a renda
    oficial do bairro.
+   O IBGE não delimita bairros em várias cidades grandes (CD_BAIRRO vazio).
+   Nesses municípios o agrupamento cai para **subdistrito** (`S:`+CD_SUBDIST,
+   quando há ≥ 5 e são mais que os distritos, ex.: Goiânia, Brasília) ou
+   **distrito** (`D:`+CD_DIST, ≥ 5, ex.: São Paulo, Campinas); setores rurais
+   entram na própria unidade. Com menos de 5 unidades, vale a regra de bairro
+   (`RURAL`/`SEMBAIRRO`). A regra mora em `agrupamento.py` e o campo `unidade`
+   (`bairro`, `subdistrito`, `distrito`) é gravado por município em `dados_api/{UF}.json`.
 4. O bairro de cada local = bairro do IBGE do setor onde o local cai (não o
    campo `NM_BAIRRO` do TSE, que serve só de conferência — coincidem em ~78%
    dos locais; divergências são de fronteira/nomenclatura).

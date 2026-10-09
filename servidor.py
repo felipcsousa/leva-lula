@@ -222,12 +222,13 @@ def montar_cidade(cd, d, nome_reserva=None):
     base = d["cidades"].get(cd)
     if base is None:
         brs = d["por_mun"].get(cd, [])
-        base = {"resumo": {k: v for k, v in mun.items() if k != "bairros"},
+        base = {"resumo": {k: v for k, v in mun.items() if k not in ("bairros", "unidade")},
                 "bairros": [resumo_bairro(b, mun) for b in brs],
                 "alvos": dg.alvos(brs, mun)}
         d["cidades"][cd] = base
     nome, uf = nome_cidade(cd, nome_reserva)
-    return {"cd": cd, "nome": nome, "uf": uf, **base, "feitos": feitos_de(cd),
+    return {"cd": cd, "nome": nome, "uf": uf, "unidade": mun.get("unidade") or "bairro",
+            **base, "feitos": feitos_de(cd),
             "tem_mapa": mapa_de(cd) is not None}
 
 

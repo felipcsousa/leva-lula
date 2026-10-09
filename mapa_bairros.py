@@ -14,7 +14,7 @@ Entrada : dados_api/{UF}.json (agregados) + data/malha_setores/{UF}/*.shp (Censo
 Saída   : dados_api/mapa/{UF}.json  ->  {cd_ibge7: {"w","h","g":{g:{"d":PATH,"c":[x,y],("n":nome)}}}}
           dados_api/indice.json     ->  {"v":2,"cidades":[{"nome","uf","cd","aptos"}, ...]}
 
-A chave de grupo `g` segue EXATAMENTE a regra de chave_grupo() de pipeline_brasil.py.
+A chave de grupo `g` segue EXATAMENTE a regra de agrupamento.py (a mesma do pipeline_brasil.py).
 """
 import argparse
 import json
@@ -26,29 +26,23 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+import agrupamento
+
 RAIZ = Path(__file__).resolve().parent
 DADOS = RAIZ / "data"
 API = RAIZ / "dados_api"
 SAIDA = API / "mapa"
 UFES = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split()
 
-ESPECIAIS = ("RURAL", "SEMBAIRRO")
+ESPECIAIS = agrupamento.ESPECIAIS
 LADO = 1000          # max(largura, altura) do quadro
 MARGEM = 0.08        # expansão do quadro em cada lado
 AREA_MIN = 6         # unidades² (descarta partes menores)
 TOL_PADRAO = 1.5
 MIN_INDICE = 5500    # só regrava indice.json se cobrir pelo menos isto
 
-CAMPOS = ["CD_MUN", "NM_MUN", "CD_SETOR", "SITUACAO", "CD_BAIRRO", "NM_BAIRRO", "CD_SUBDIST", "NM_SUBDIST"]
-
-
-def chave_grupo(r, uf):
-    """Mesma regra de pipeline_brasil.chave_grupo (r = registro do setor)."""
-    if r["CD_BAIRRO"]:
-        return r["CD_BAIRRO"]
-    if uf == "DF" and r["CD_SUBDIST"]:
-        return "S:" + r["CD_SUBDIST"]
-    return "RURAL" if r["SITUACAO"] != "Urbana" else "SEMBAIRRO"
+CAMPOS = ["CD_MUN", "NM_MUN", "CD_SETOR", "SITUACAO", "CD_BAIRRO", "NM_BAIRRO", "CD_SUBDIST", "NM_SUBDIST",
+          "CD_DIST", "NM_DIST"]
 
 
 def log(msg):
@@ -295,6 +289,8 @@ def processar_uf(uf, tol=TOL_PADRAO):
     out, n_grupos, n_invalidas = {}, 0, 0
     for cd in sorted(por_mun):
         geoms = defaultdict(list)
+        nivel = agrupamento.nivel_municipio(
+            (regs[i]["CD_BAIRRO"], regs[i]["CD_SUBDIST"], regs[i]["CD_DIST"]) for i in por_mun[cd])
         for i in por_mun[cd]:
             r = regs[i]
             try:
@@ -305,7 +301,9 @@ def processar_uf(uf, tol=TOL_PADRAO):
                 continue
             if not geom.is_valid:
                 n_invalidas += 1
-            geoms[chave_grupo(r, uf)].append((geom, r["NM_SUBDIST"] if uf == "DF" and not r["CD_BAIRRO"] else r["NM_BAIRRO"]))
+            g = agrupamento.chave_grupo(nivel, r["CD_BAIRRO"], r["CD_SUBDIST"], r["CD_DIST"],
+                                        r["SITUACAO"] != "Urbana", uf)
+            geoms[g].append((geom, agrupamento.nome_grupo(nivel, r["NM_BAIRRO"], r["NM_SUBDIST"], r["NM_DIST"])))
         m = mapa_municipio(cd, geoms, tol)
         if not m:
             continue
