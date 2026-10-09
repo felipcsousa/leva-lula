@@ -129,7 +129,7 @@ export function htmlMapaCorpo(e) {
 }
 
 export function htmlMapa(e) {
-  return `<section class="cartaz mapa rasgo-topo torto-a" id="cartaz-mapa" aria-labelledby="mapaT">${htmlMapaCorpo(e)}</section>`;
+  return `<section class="cartaz mapa rasgo-topo torto-a" id="cartaz-mapa" data-indice="Mapa" aria-labelledby="mapaT">${htmlMapaCorpo(e)}</section>`;
 }
 
 /* ---------- interação ---------- */

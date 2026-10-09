@@ -10,6 +10,7 @@ import { htmlMapa, htmlMapaCorpo, montarMapa } from "./mapa.js";
 import { track } from "./rastro.js";
 import { htmlLambes, montarLambes, soltarLambes, acionarLambe } from "./lambe.js";
 import { podeAnimar, revelar, animarLinhas, pintarAba, disparar, rolarAoTopo } from "./movimento.js";
+import { montarIndice, limparIndice } from "./indice.js";
 import { esc, caminhoBairro, caminhoCidade, nomeBairro, lider } from "./formato.js";
 
 const $ = (s) => document.querySelector(s);
@@ -37,7 +38,9 @@ function htmlResultado(e) {
   const esq = oque + roteiro;
   // no desktop, "O que fazer" e "Como puxar a conversa" empilham numa coluna e o mapa fica ao lado
   const miolo = esq && mapa ? `<div class="duo com-mapa"><div class="duo-col">${esq}</div>${mapa}</div>` : esq + mapa;
-  return htmlManchete(e) + miolo + htmlLista(e) + htmlFeitos(e) + htmlLambes(e);
+  // no bairro, o que vem depois é da cidade inteira: o divisor deixa isso claro antes da lista
+  const divisor = e.bairro ? `<p class="divisor-cidade">Na cidade toda · ${esc(c.nome)}</p>` : "";
+  return htmlManchete(e) + miolo + divisor + htmlLista(e) + htmlFeitos(e) + htmlLambes(e);
 }
 
 function htmlCarregando(msg) {
@@ -80,22 +83,27 @@ function limparNavegando() {
   raiz.removeAttribute("aria-busy");
 }
 
-function mostrar() {
+/* `y` é a rolagem a restaurar (voltar/avançar no histórico); o padrão é o topo */
+function mostrar(y = 0) {
   entrarResultado();
   soltarLambes(); // desliga o desenho das miniaturas da tela anterior
   raiz.innerHTML = htmlResultado(estado);
   revelar(raiz);
   montarLambes(raiz, estado); // miniaturas só são desenhadas quando a seção chega perto da tela
+  montarIndice(raiz);
   atualizarTitulo();
   const h = $("#titulo");
   if (h) h.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: "auto" });
+  window.scrollTo({ top: y, behavior: "auto" });
+  congelado = false;
+  pendente = y > 0 ? y : null;
   if (estado.cidade.tem_mapa) garantirMapa(estado.cidade.cd);
 }
 
 function mostrarCarregando(msg) {
   entrarResultado();
   soltarLambes();
+  limparIndice();
   raiz.innerHTML = htmlCarregando(msg);
   revelar(raiz);
   document.title = "Carregando… · Leva Lula";
@@ -105,6 +113,7 @@ function mostrarCarregando(msg) {
 function mostrarErro(msg, opcoes) {
   entrarResultado();
   soltarLambes();
+  limparIndice();
   raiz.innerHTML = htmlErro(msg, opcoes);
   revelar(raiz);
   document.title = "Erro · Leva Lula";
@@ -120,6 +129,7 @@ function irParaHome() {
   const crit = $("#criterioD");
   if (crit) crit.open = true; // na home o critério volta aberto
   soltarLambes();
+  limparIndice();
   atualizarTitulo();
   window.scrollTo({ top: 0, behavior: "auto" });
   busca.limpar();
@@ -154,10 +164,13 @@ async function garantirMapa(cd) {
     const duo = sec.closest(".duo");
     sec.remove();
     if (duo) duo.classList.remove("com-mapa");
+    montarIndice(raiz); // o mapa saiu da página: sai do índice também
     return;
   }
   sec.innerHTML = htmlMapaCorpo(estado);
   montarMapa(sec, estado, { aoSelecionar });
+  // o mapa trocou o cartaz de espera pelo desenho: o lugar restaurado é reposto, se a pessoa ainda não rolou
+  if (pendente != null) { window.scrollTo({ top: pendente, behavior: "auto" }); pendente = null; }
 }
 
 /* ---------------- rotas ---------------- */
@@ -171,14 +184,43 @@ function rotaDe(caminho) {
   return { tipo: "home" };
 }
 
+/* ---------------- lugar na página ----------------
+   Cada entrada do histórico leva uma chave `k` no state; em memória, a chave guarda onde a pessoa estava naquela tela.
+   Ao voltar ou avançar, a tela volta para o mesmo ponto, na mesma aba da lista (o navegador não faz isso sozinho:
+   a tela é redesenhada por JS, por isso a restauração do navegador fica desligada). */
+try { history.scrollRestoration = "manual"; } catch (e) { /* sem controle de restauração: segue */ }
+
+const posicoes = new Map(); // k -> { y, aba, expandido }
+const novaChave = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+let chaveAtual = null;      // chave da entrada do histórico que está na tela
+let congelado = false;      // a página subiu sozinha (navegação em curso, falha, "Nova consulta"): a rolagem não é mais o lugar da pessoa
+let pendente = null;        // y restaurado à espera do mapa, que muda a altura da página quando chega
+
+/* a pessoa mexeu na página: a rolagem volta a ser dela */
+function soltarLugar() { congelado = false; pendente = null; }
+["wheel", "touchmove", "keydown"].forEach((t) => addEventListener(t, soltarLugar, { passive: true }));
+
+/* guarda onde a pessoa está na entrada atual; chamada no começo de toda navegação, antes de qualquer rolagem */
+function salvarPosicao() {
+  // "Nova consulta" já subiu ao topo (e salvou antes disso); com a busca aberta a rolagem atual não diz nada da tela
+  if (congelado || chaveAtual == null || !estado.cidade || document.body.classList.contains("busca-aberta")) return;
+  if (raiz.querySelector(".carregando, .erro")) return;
+  posicoes.set(chaveAtual, { y: window.scrollY, aba: estado.aba, expandido: estado.expandido });
+}
+
 function gravarUrl(url, modo, viaCep) {
   const atual = location.pathname + location.search;
-  const estadoHist = { viaCep: !!viaCep };
+  const empurra = modo === "push" && atual !== url;
+  // no pop, history.state já é o da entrada de destino: sem chave ali, ela ganha uma nova (nunca a da origem)
+  const doDestino = history.state && history.state.k;
+  const k = empurra ? novaChave() : modo === "pop" ? (doDestino || novaChave()) : (doDestino || chaveAtual || novaChave());
+  const estadoHist = { viaCep: !!viaCep, k };
   try {
-    if (modo === "push" && atual !== url) history.pushState(estadoHist, "", url);
+    if (empurra) history.pushState(estadoHist, "", url);
     else if (modo === "replace" || modo === "push") history.replaceState(estadoHist, "", url);
-    else if (modo === "pop" && atual !== url) history.replaceState(estadoHist, "", url);
+    else if (modo === "pop" && (atual !== url || !doDestino)) history.replaceState(estadoHist, "", url);
   } catch (e) { /* history indisponível: segue sem mexer na URL */ }
+  chaveAtual = k;
 }
 
 let nav = 0;
@@ -191,12 +233,15 @@ function novaNavegacao() {
 }
 
 function aplicar({ cidade, bairro = null, aviso = "", viaCep = false }) {
-  const mudou = !estado.cidade || estado.cidade.cd !== cidade.cd || (estado.bairro && estado.bairro.g) !== (bairro && bairro.g);
+  const cidadeMudou = !estado.cidade || estado.cidade.cd !== cidade.cd;
+  const mudou = cidadeMudou || (estado.bairro && estado.bairro.g) !== (bairro && bairro.g);
   estado.cidade = cidade;
   estado.bairro = bairro;
   estado.aviso = aviso;
   estado.viaCep = viaCep;
-  if (mudou) { estado.sel = null; estado.expandido = false; estado.aba = abaInicial(cidade); }
+  if (mudou) estado.sel = null;
+  // aba e "ver os outros" são da cidade: trocar de bairro dentro dela não os reinicia
+  if (cidadeMudou) { estado.expandido = false; estado.aba = abaInicial(cidade); }
 }
 
 /* carrega a rota /b/… ou /c/…; devolve o que mostrar e a URL canônica */
@@ -224,8 +269,18 @@ async function carregarRota(r, signal) {
 }
 
 let ultimaTentativa = null; // destino do último erro, para o "Tentar de novo"
-async function ir(caminho, { modo = "push", viaCep = false } = {}) {
+/* aviso no topo do resultado que continua na tela quando a navegação falha (a tela anterior não é apagada) */
+function avisarFalha(msg, tentar) {
+  const antigo = raiz.querySelector(".aviso-nav");
+  if (antigo) antigo.remove();
+  raiz.insertAdjacentHTML("afterbegin",
+    `<div class="aviso-nav" role="alert"><span class="etiqueta-erro">${esc(msg)}</span>` +
+    `${tentar ? `<button type="button" class="btn" data-retry>Tentar de novo</button>` : ""}</div>`);
+}
+
+async function ir(caminho, { modo = "push", viaCep = false, registro = null } = {}) {
   const r = rotaDe(caminho);
+  salvarPosicao(); // antes de qualquer rolagem: a entrada que está saindo guarda o lugar dela
   const { id, signal } = novaNavegacao();
   if (r.tipo === "home") {
     gravarUrl("/", modo === "pop" ? "pop" : modo, false);
@@ -237,9 +292,11 @@ async function ir(caminho, { modo = "push", viaCep = false } = {}) {
   const manter = !!estado.cidade && !!raiz.firstElementChild && !raiz.querySelector(".carregando, .erro");
   let rolou = Promise.resolve();
   if (manter) {
+    const velho = raiz.querySelector(".aviso-nav");
+    if (velho) velho.remove(); // falha de uma tentativa anterior: já não vale
     document.body.classList.add("navegando");
     raiz.setAttribute("aria-busy", "true");
-    rolou = rolarAoTopo();
+    if (!registro) { rolou = rolarAoTopo(); congelado = true; } // voltar/avançar a um lugar guardado: a página fica onde está até o destino chegar
   } else {
     mostrarCarregando(r.tipo === "b" ? "Colando o cartaz do bairro…" : "Colando o mapeamento da cidade…");
   }
@@ -248,18 +305,27 @@ async function ir(caminho, { modo = "push", viaCep = false } = {}) {
     if (id !== nav) return;
     if (manter) { await rolou; if (id !== nav) return; }
     aplicar({ ...d, viaCep });
+    if (registro) { estado.aba = registro.aba; estado.expandido = registro.expandido; }
     gravarUrl(d.url, modo, viaCep);
-    mostrar();
+    mostrar(registro ? registro.y : 0);
   } catch (e) {
     if (id !== nav || (e && e.tipo === "cancelado")) return;
     const naoAchou = e && e.tipo === "http" && (e.status === 404 || e.status === 400);
     ultimaTentativa = { caminho, viaCep };
-    mostrarErro(naoAchou ? "Não encontrei essa página." : api.mensagemErro(e), { tentar: !naoAchou });
+    const msg = naoAchou ? "Não encontrei essa página." : api.mensagemErro(e);
+    if (manter && modo === "push") {
+      // o resultado e a URL anteriores continuam valendo; a página já subiu ao topo, onde o aviso fica à vista
+      limparNavegando();
+      avisarFalha(msg, !naoAchou);
+      return;
+    }
+    mostrarErro(msg, { tentar: !naoAchou });
   }
 }
 
 /* ---------------- consultas vindas da busca ---------------- */
 async function consultarCep(cep8, modo = "push") {
+  salvarPosicao();
   const { id, signal } = novaNavegacao();
   try {
     const d = await api.cep(cep8, { signal });
@@ -293,6 +359,7 @@ async function consultarCep(cep8, modo = "push") {
 }
 
 async function consultarCidade({ cd, nome, uf }, modo = "push") {
+  salvarPosicao();
   const { id, signal } = novaNavegacao();
   try {
     const cidade = (await api.municipio(cd, { signal })).cidade;
@@ -332,6 +399,8 @@ $("#btnNova").addEventListener("click", () => {
     } else corpo.classList.remove("busca-aberta");
     return;
   }
+  salvarPosicao(); // vai subir ao topo: guarda o lugar antes
+  congelado = true;
   corpo.classList.add("busca-aberta");
   $("#btnNova").setAttribute("aria-expanded", "true");
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -390,9 +459,14 @@ document.addEventListener("click", (ev) => {
     ev.preventDefault();
     const alvo = document.getElementById(anc.dataset.ancora);
     if (alvo) {
+      // alvo que é só um <details> fechado (o critério): abre antes de rolar e leva o foco ao summary
+      // (não vale para seções que têm um <details> entre outras coisas, como o "mais argumentos" do governo)
+      const det = alvo.children.length === 1 && alvo.firstElementChild.tagName === "DETAILS" ? alvo.firstElementChild : null;
+      const abriu = !!det && !det.open;
+      if (abriu) det.open = true;
       alvo.scrollIntoView({ behavior: podeAnimar() ? "smooth" : "auto", block: "start" });
-      const h = alvo.querySelector("h2");
-      if (h) h.focus({ preventScroll: true });
+      const foco = abriu ? det.querySelector("summary") : alvo.querySelector("h1, h2");
+      if (foco) foco.focus({ preventScroll: true });
     }
     return;
   }
@@ -475,11 +549,16 @@ raiz.addEventListener("change", (ev) => {
 });
 
 addEventListener("popstate", () => {
-  ir(location.pathname, { modo: "pop", viaCep: !!(history.state && history.state.viaCep) });
+  const k = history.state && history.state.k;
+  ir(location.pathname, { modo: "pop", viaCep: !!(history.state && history.state.viaCep), registro: (k && posicoes.get(k)) || null });
 });
 
 /* ---------------- carga inicial ---------------- */
 async function iniciar() {
+  // a entrada da carga inicial também ganha chave (o state existente, de um recarregamento, é preservado)
+  const st = history.state && typeof history.state === "object" ? history.state : {};
+  chaveAtual = st.k || novaChave();
+  if (!st.k) { try { history.replaceState({ ...st, k: chaveAtual }, "", location.href); } catch (e) { /* sem history: segue */ } }
   const r = rotaDe(location.pathname);
   if (r.tipo !== "home") { ir(location.pathname, { modo: "pop" }); return; }
   disparar(document.body, "abre-capa", 1100);

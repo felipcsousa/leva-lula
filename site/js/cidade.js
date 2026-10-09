@@ -1,5 +1,5 @@
 /* Telas da cidade: lista de alvos ("Onde Lula vira a cidade") e "O governo Lula na sua cidade". */
-import { B, esc, fmt, pct, pts, fmtMi, invLula, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
+import { B, esc, fmt, pct, pts, fmtMi, invLula, plural, caminhoBairro, nomeBairro, nomeFuncao, TIPO_ROTULO } from "./formato.js";
 import { htmlPlacar, htmlBarra, fichaTse } from "./bairro.js";
 
 export const POR_VEZ = 8;
@@ -111,7 +111,7 @@ export function htmlListaCorpo(e) {
 
   return `<div class="abas" role="tablist" aria-label="Quais bairros mostrar">${abas}</div>
     <div id="painelAlvos" role="tabpanel" aria-labelledby="aba-${aba}">
-      <p class="dica">${esc(DICA[aba])}</p>
+      <p class="dica">${esc(DICA[aba])} <a href="#criterio" data-ancora="criterio">Por que essa ordem?</a></p>
       ${lista}
       ${escondidos > 0 ? `<button type="button" class="mais" data-mais>ver os outros ${fmt(escondidos)}</button>` : ""}
     </div>`;
@@ -129,7 +129,7 @@ function htmlNotaUnidade(c) {
 export function htmlLista(e) {
   const c = e.cidade, r = c.resumo;
   return `
-  <section class="cartaz alvos rasgo-baixo torto-a" aria-labelledby="alvosT">
+  <section class="cartaz alvos rasgo-baixo torto-a" id="cartaz-bairros" data-indice="Bairros" aria-labelledby="alvosT">
     <h2 id="alvosT" tabindex="-1">Onde Lula vira a cidade</h2>
     <div class="placar-bloco menor">${htmlPlacar(r, { pequeno: true })}</div>
     <p class="aviso-mun">Cidade inteira: Lula <b>${pct(r.p_lula)}</b> × ${B} <b>${pct(r.p_flavio)}</b>${r.p_abst != null ? ` · abstenção ${pct(r.p_abst)} (${plural(r.abst, "eleitor", "eleitores")} em casa)` : ""}</p>
@@ -140,15 +140,6 @@ export function htmlLista(e) {
 }
 
 /* ---------- O governo Lula na sua cidade ---------- */
-const FUNCAO_CIDADAO = {
-  "SAUDE": "saúde", "EDUCACAO": "educação", "TRANSPORTES": "transporte e estradas",
-  "ASSISTENCIA SOCIAL": "assistência social", "SANEAMENTO": "saneamento",
-  "URBANISMO": "obra e cidade", "HABITACAO": "moradia", "SEGURANCA PUBLICA": "segurança",
-  "DESPORTO E LAZER": "esporte e lazer", "CULTURA": "cultura", "CIENCIA E TECNOLOGIA": "ciência e tecnologia",
-};
-export const semAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
-export const nomeFuncao = (f) => FUNCAO_CIDADAO[semAcento(f)] || String(f).toLowerCase();
-
 const ehDoPT = (a) => a.startsWith("Emendas de autoria do PT");
 
 function totais(feitos) {
@@ -189,7 +180,7 @@ export function htmlFeitos(e) {
   ].join("");
 
   return `
-  <section class="cartaz feitos rasgo-topo rasgo-baixo torto-b" aria-labelledby="feitosT">
+  <section class="cartaz feitos rasgo-topo rasgo-baixo torto-b" id="cartaz-governo" data-indice="Governo" aria-labelledby="feitosT">
     <h2 id="feitosT" tabindex="-1">O governo Lula na sua cidade</h2>
     <p class="sub">O que o governo federal mandou pra cá — números oficiais do Tesouro Nacional.</p>
     <div class="numeros meia-tom">${numeros}</div>

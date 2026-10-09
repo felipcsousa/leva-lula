@@ -21,6 +21,18 @@ export function norm(s) {
   return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
 }
 
+/* função orçamentária (vem do Tesouro sem acento) -> nome que o eleitor usa */
+const FUNCAO_CIDADAO = {
+  "SAUDE": "saúde", "EDUCACAO": "educação", "TRANSPORTE": "transporte e estradas", "TRANSPORTES": "transporte e estradas",
+  "ASSISTENCIA SOCIAL": "assistência social", "SANEAMENTO": "saneamento",
+  "URBANISMO": "obra e cidade", "HABITACAO": "moradia", "SEGURANCA PUBLICA": "segurança",
+  "DESPORTO E LAZER": "esporte e lazer", "CULTURA": "cultura", "CIENCIA E TECNOLOGIA": "ciência e tecnologia",
+  "COMERCIO E SERVICOS": "comércio e serviços", "GESTAO AMBIENTAL": "meio ambiente", "JUDICIARIA": "justiça",
+  "ESSENCIAL A JUSTICA": "justiça", "DIREITOS DA CIDADANIA": "direitos da cidadania", "INDUSTRIA": "indústria",
+  "ORGANIZACAO AGRARIA": "reforma agrária", "ADMINISTRACAO": "administração",
+};
+export const nomeFuncao = (f) => FUNCAO_CIDADAO[norm(f)] || String(f).toLowerCase();
+
 export function fmtMi(v) {
   if (v >= 1e6) return "R$ " + (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi";
   if (v >= 1e3) return "R$ " + Math.round(v / 1e3).toLocaleString("pt-BR") + " mil";

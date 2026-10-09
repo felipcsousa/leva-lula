@@ -97,8 +97,10 @@ b{font-weight:800}
 .botoes .btn:first-child:not(:only-child){flex-grow:1.2}
 
 /* ============ faixa compacta (com resultado na tela) ============ */
+/* faixa + índice de seções andam juntos no topo: um bloco só gruda, assim o índice nunca depende da altura da faixa */
+.topo{position:sticky; top:0; z-index:40}
 .faixa{
-  display:none; position:sticky; top:0; z-index:40;
+  display:none; position:relative; z-index:2;
   align-items:center; justify-content:space-between; gap:12px;
   min-height:52px; padding:4px var(--gut);
   background:var(--papel); border-bottom:3px solid var(--tinta); box-shadow:0 3px 0 rgba(0,0,0,.35);
@@ -110,6 +112,25 @@ body.navegando .faixa-carga{display:block}
 .faixa-marca .lula{color:var(--verm); margin-left:.25em}
 .faixa-btn{min-height:44px; padding:0 14px; font:900 13px/1 var(--fonte-corpo); text-transform:uppercase; letter-spacing:.04em; color:var(--papel); background:var(--tinta); border:none; cursor:pointer}
 .faixa-btn[aria-expanded="true"]{background:var(--verm)}
+
+/* índice de seções: uma linha de etiquetas que rola de lado (sem barra); a seção à vista fica em tinta cheia, como a aba aberta */
+.indice{
+  display:flex; gap:6px; padding:4px var(--gut); overflow-x:auto; overscroll-behavior-x:contain;
+  scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  background:var(--papel-2); border-bottom:3px solid var(--tinta); box-shadow:0 3px 0 rgba(0,0,0,.35);
+}
+.indice[hidden]{display:none}
+.indice::-webkit-scrollbar{display:none}
+.indice a{
+  flex:none; display:inline-flex; align-items:center; min-height:44px; padding:0 14px;
+  font:900 13px/1 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; text-decoration:none; white-space:nowrap;
+  color:var(--tinta); background:var(--papel-3); border:2px solid var(--tinta);
+}
+.indice a:hover{color:var(--papel); background:var(--verm); border-color:var(--verm)}
+.indice a[aria-current="true"]{color:var(--papel); background:var(--tinta)}
+.topo:has(.indice:not([hidden])) .faixa{box-shadow:none}
+/* o título de cada seção (e o critério) para abaixo de faixa + índice quando se pula para ele */
+[data-indice], #criterio{scroll-margin-top:56px}
 
 /* ============ capa e papelzinho de busca ============ */
 .paredao{position:relative; padding-top:clamp(6px,1.6vw,14px)}
@@ -206,11 +227,21 @@ body.com-resultado .camada-velha, body.com-resultado .capa-cartaz{display:none}
 body.com-resultado .busca{margin:14px auto 20px}
 #resultado:not(:empty){margin-top:clamp(14px,3vw,26px)}
 body.busca-aberta #resultado:not(:empty){margin-top:0}
+body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria a página para longe dela */
+/* divisor "daqui para baixo é a cidade toda": etiqueta de papel sobre o muro escuro com um fio que corre até o fim */
+.divisor-cidade{display:flex; align-items:center; gap:12px; margin:0; font:400 clamp(15px,2.2vw,19px)/1.2 var(--fonte-display); letter-spacing:.07em; text-transform:uppercase; color:var(--papel)}
+.divisor-cidade::after{content:""; flex:1; min-width:24px; border-top:3px solid var(--papel); opacity:.45}
+/* erro de uma navegação que manteve o resultado antigo na tela: etiqueta no topo, com "Tentar de novo" */
+.aviso-nav{display:flex; flex-wrap:wrap; align-items:center; gap:14px 18px}
+.aviso-nav .etiqueta-erro{min-width:0; overflow-wrap:anywhere}
 
 /* ============ cartaz-manchete ============ */
 .manchete{padding-top:clamp(26px,3.6vw,34px)}
 .topo-linha{display:flex; justify-content:space-between; align-items:flex-start; gap:10px 14px}
 .topo-linha .lugar{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-width:0; padding-top:4px}
+/* na tela do bairro o nome da cidade é o caminho de volta para a cidade inteira */
+.lugar a{color:inherit; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:2px; display:inline-block; padding:10px 0; margin:-10px 0}
+.lugar a:hover{color:var(--verm)}
 .bairro-nome{
   font:400 clamp(36px,10.6vw,84px)/.92 var(--fonte-display); letter-spacing:-.01em; text-transform:uppercase;
   margin:6px 0 8px; overflow-wrap:anywhere;
@@ -403,6 +434,7 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .aba[aria-selected="true"]{color:var(--papel)}
 .aba[aria-selected="true"]::before{transform:none}
 .dica{font-size:13.5px; color:var(--tinta-2); margin:12px 0 4px; max-width:60ch}
+.dica a{display:inline-block; padding:10px 0; margin:-10px 0; font-weight:800; color:var(--verm); text-underline-offset:3px}
 .vazio{margin:14px 0 4px; font-size:15px; max-width:60ch}
 .alvos-lista{list-style:none; margin:0; padding:0}
 .alvo + .alvo{border-top:2px solid var(--tinta)}
@@ -463,11 +495,14 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 /* ============ lambe-lambe pra colar e postar ============ */
 .lambes-aviso{margin:.6em 0 0; padding:10px 14px; max-width:68ch; background:var(--papel-3); border-left:6px solid var(--verm); font-weight:700; font-size:14.5px; line-height:1.45}
 .lambes-cores{display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0}
-.lambe-cor{
+.lambe-cor, .lambe-local{
   min-height:44px; padding:6px 14px; font:900 13px/1.1 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; cursor:pointer;
   color:var(--tinta); background:var(--papel-3); border:3px solid var(--tinta); box-shadow:2px 3px 0 var(--tinta);
 }
-.lambe-cor[aria-pressed="true"]{color:var(--papel); background:var(--tinta); box-shadow:none; transform:translate(2px,3px)}
+.lambe-cor[aria-pressed="true"], .lambe-local[aria-pressed="true"]{color:var(--papel); background:var(--tinta); box-shadow:none; transform:translate(2px,3px)}
+/* "onde vai colar": mesma etiqueta dos botões de cor, com a contagem de folhas do grupo */
+.lambes-locais{display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0}
+.lambe-local .lambe-n{margin-left:.45em; font:400 17px/1 var(--fonte-display); letter-spacing:0}
 .lambes-onde{margin:-.2em 0 .2em; font-size:14.5px; font-weight:600; color:var(--tinta-2)}
 .lambes-grade{list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:20px}
 .lambe{min-width:0; display:grid; grid-template-columns:minmax(0,42%) minmax(0,1fr); gap:14px; align-items:center}
@@ -479,8 +514,10 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .lambe.torta-b{--r:.6deg}
 .lambe-botoes{display:flex; flex-direction:column; gap:10px; min-width:0}
 .lambe-botoes .btn{width:100%; min-height:48px; padding:6px 8px}
-.lambes-status{min-height:1.4em; margin:12px 0 0; font:800 13px/1.35 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; color:var(--tinta-2)}
-.lambes-status:empty{min-height:0; margin:0}
+/* aviso de "imagem salva / toque de novo": gruda no pé da tela enquanto a seção estiver à vista, senão quem toca num lambe do meio da lista não vê */
+.lambes-status{position:sticky; bottom:12px; z-index:3; width:fit-content; max-width:100%; margin:12px 0 0; padding:10px 14px; font:800 13px/1.35 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; color:var(--papel); background:var(--tinta); box-shadow:3px 4px 0 var(--verm)}
+/* vazio: some só da vista — com display:none o leitor de tela pode não anunciar o próximo aviso */
+.lambes-status:empty{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); box-shadow:none}
 @media (min-width:860px){
   .lambes-grade{grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 18px}
   .lambe{grid-template-columns:minmax(0,1fr); align-items:stretch}

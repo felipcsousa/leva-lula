@@ -167,7 +167,7 @@ export function htmlRoteiro(e) {
   const botoes = TEMAS.map((m) =>
     `<button type="button" class="rot-tema-btn" id="rot-b-${m.id}" data-tema="${m.id}" aria-expanded="false" aria-controls="roteiroPainel">${esc(m.rotulo)}</button>`).join("");
   return `
-  <section class="cartaz roteiro rasgo-topo torto-a" id="roteiro" aria-labelledby="roteiroT">
+  <section class="cartaz roteiro rasgo-topo torto-a" id="roteiro" data-indice="Conversa" aria-labelledby="roteiroT">
     <h2 id="roteiroT" tabindex="-1">Como puxar a conversa</h2>
     <p class="rot-fixa">${esc(FIXA)}</p>
     <div class="rot-temas" role="group" aria-label="Escolha a preocupação da pessoa">${botoes}</div>

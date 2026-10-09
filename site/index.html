@@ -43,11 +43,14 @@ uma por linha e todos os assets usam caminho absoluto.
 </script>
 </head>
 <body>
+<div class="topo">
 <header class="faixa">
   <a class="faixa-marca" href="/" data-nav aria-label="Leva Lula — voltar à busca"><span>Leva</span> <span class="lula">Lula</span></a>
   <button type="button" class="faixa-btn" id="btnNova" aria-expanded="false" aria-controls="busca">Nova consulta</button>
   <span class="faixa-carga" aria-hidden="true"></span>
 </header>
+<nav class="indice" id="indice" aria-label="Seções desta página" hidden></nav>
+</div>
 
 <main class="muro">
   <section class="paredao">
@@ -104,9 +107,9 @@ uma por linha e todos os assets usam caminho absoluto.
 
   <div id="resultado" class="pilha"></div>
 
-  <section class="cartaz criterio rasgo-topo torto-b" aria-labelledby="criterioT">
+  <section class="cartaz criterio rasgo-topo torto-b" id="criterio" aria-labelledby="criterioT">
     <details class="criterio-d" id="criterioD" open>
-    <summary><h2 id="criterioT">Por que esses bairros primeiro</h2><span class="criterio-ind" aria-hidden="true"></span></summary>
+    <summary><h2 id="criterioT" tabindex="-1">Por que esses bairros primeiro</h2><span class="criterio-ind" aria-hidden="true"></span></summary>
     <p class="texto-diag">Campanha de rua tem pouca gente e pouco tempo. Por isso o Leva Lula não ordena os bairros pelo tamanho nem pela
     simpatia: ordena por onde <b>uma hora de conversa rende mais voto</b>. São três perguntas, sempre com dado oficial:
     quem ganhou ali, qual é a renda do bairro e quanta gente ficou em casa.</p>

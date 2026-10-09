@@ -10,18 +10,18 @@
      - fonte: omitida (null) quando o texto é opinião;
      - quando: se existir e devolver falso, o lambe não é oferecido nesta tela.
    Os números locais vêm só da API (c.social, c.resumo, b.abst), cada um com a sua fonte. */
-import { fmt, nomeBairro } from "./formato.js";
+import { fmt, nomeBairro, nomeFuncao } from "./formato.js";
 
-/* ordem de exibição; "onde" é a linha de "onde e quando colar" (vazia = sem linha) */
+/* ordem de exibição; "curto" é o rótulo do chip "onde vai colar"; "onde" é a linha de "onde e quando colar" (vazia = sem linha) */
 export const LOCAIS = [
-  { id: "qualquer", rotulo: "Em qualquer lugar", onde: "Onde o dono do muro ou do portão deixar." },
-  { id: "escola", rotulo: "Perto de escola e creche", onde: "6h às 7h30, na hora de levar as crianças." },
-  { id: "saude", rotulo: "Perto de posto de saúde e hospital", onde: "7h às 9h, na fila." },
-  { id: "cras", rotulo: "Perto do CRAS", onde: "" },
-  { id: "trabalho", rotulo: "Perto de fábrica, comércio e posto de gasolina", onde: "Na troca de turno e na hora do almoço." },
-  { id: "terminal", rotulo: "Perto do terminal de ônibus", onde: "5h30 às 7h e 17h às 19h." },
-  { id: "feira", rotulo: "Perto da feira e do mercado", onde: "Sábado cedo." },
-  { id: "urna", rotulo: "Pra levar à urna", onde: "" },
+  { id: "qualquer", curto: "Qualquer lugar", rotulo: "Em qualquer lugar", onde: "Onde o dono do muro ou do portão deixar." },
+  { id: "escola", curto: "Escola", rotulo: "Perto de escola e creche", onde: "6h às 7h30, na hora de levar as crianças." },
+  { id: "saude", curto: "Saúde", rotulo: "Perto de posto de saúde e hospital", onde: "7h às 9h, na fila." },
+  { id: "cras", curto: "CRAS", rotulo: "Perto do CRAS", onde: "" },
+  { id: "trabalho", curto: "Trabalho", rotulo: "Perto de fábrica, comércio e posto de gasolina", onde: "Na troca de turno e na hora do almoço." },
+  { id: "terminal", curto: "Terminal", rotulo: "Perto do terminal de ônibus", onde: "5h30 às 7h e 17h às 19h." },
+  { id: "feira", curto: "Feira", rotulo: "Perto da feira e do mercado", onde: "Sábado cedo." },
+  { id: "urna", curto: "Urna", rotulo: "Pra levar à urna", onde: "" },
 ];
 
 const FONTES_PADRAO = { bolsa_familia: "MDS · SAGI/MiSocial" };
@@ -49,6 +49,15 @@ function abstencao(c, b) {
   if (b) return positivo(b.abst) ? { n: Number(b.abst), onde: nomeBairro(b) } : null;
   const r = c && c.resumo;
   return r && positivo(r.abst) ? { n: Number(r.abst), onde: c.nome } : null;
+}
+
+/* "R$ 12,4 MILHÕES", "R$ 1 MILHÃO", "R$ 850 MIL" */
+function reais(v) {
+  if (v >= 999500) {
+    const n = Math.round(v / 1e5) / 10;
+    return `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${n === 1 ? "MILHÃO" : "MILHÕES"}`;
+  }
+  return `R$ ${Math.round(v / 1e3).toLocaleString("pt-BR")} MIL`;
 }
 
 const FONTE_6X1 = "PEC do fim da escala 6x1, aprovada na Câmara em 27/05/2026, com apoio do governo";
@@ -141,14 +150,14 @@ const LAMBES = [
   {
     id: "mais-medicos",
     local: "saude",
-    texto: "~BOLSONARO~ ESGAZIOU O MAIS MÉDICOS",
+    texto: "~BOLSONARO~ ESVAZIOU O MAIS MÉDICOS",
     fecho: "*LULA* REATIVOU COM 15 MIL MÉDICOS.",
     fonte: "Ministério da Saúde · Portaria GM/MS 3.412/2023 · Casa Civil, fev/2023",
   },
   {
     id: "continua-escola",
     local: "escola",
-    texto: "O *CONTINUA NA ESCOLA* EXISTE PORQUE O LULA CRIOU",
+    texto: "O *CONTINUA NA ESCOLA* EXISTE PORQUE *LULA* CRIOU",
     fecho: "~FLÁVIO~ E O PL QUEREM CORTAR.",
     fonte: "Ministério da Educação · Lei 14.635/2023, sancionada em 08/08/2023",
   },
@@ -156,43 +165,29 @@ const LAMBES = [
     id: "emendas-pt",
     local: "qualquer",
     quando: (c) => !!(c.feitos && c.feitos.emendas_pt && c.feitos.emendas_pt.total_2022_2026 > 0),
-    texto: (c) => {
-      const v = c.feitos.emendas_pt.total_2022_2026;
-      const fmt = (x) => x >= 1e6
-        ? `R$ ${(v/1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1})} MILHÕES`
-        : `R$ ${(v/1e3).toLocaleString("pt-BR", {maximumFractionDigits: 0})} MIL`;
-      return `EMENDAS DE AUTORIA DO PT JÁ VIRARAM ${fmt(v)} NA SUA CIDADE`;
-    },
-    fecho: "DINHEIRO QUE VIRA OBRA, POSTA DE SAÚDE E MERENDA.",
+    texto: (c) => `EMENDAS DE AUTORIA DO PT JÁ VIRARAM ${reais(c.feitos.emendas_pt.total_2022_2026)} NA SUA CIDADE`,
+    fecho: "DINHEIRO QUE VIRA OBRA, POSTO DE SAÚDE E MERENDA.",
     fonte: (c) => `Portal da Transparência · STN · ${c.feitos ? c.feitos.periodo || "2022–2026" : "2022–2026"}`,
   },
   {
     id: "investimentos-uniao",
     local: "qualquer",
     quando: (c) => !!(c.feitos && c.feitos.investimentos && c.feitos.investimentos.total_2022_2026 > 0),
-    texto: (c) => {
-      const v = c.feitos.investimentos.total_2022_2026;
-      const fmt = (x) => x >= 1e6
-        ? `R$ ${(x/1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1})} MILHÕES`
-        : `R$ ${(x/1e3).toLocaleString("pt-BR", {maximumFractionDigits: 0})} MIL`;
-      const top = c.feitos.investimentos.top_funcoes;
-      const areas = top ? Object.entries(top).slice(0, 2).map(([f]) => f.toLowerCase()).join(" e ") : "";
-      return `A UNIÃO INVESTIU ${fmt(v)} NA SUA CIDADE`;
-    },
+    texto: (c) => `A UNIÃO INVESTIU ${reais(c.feitos.investimentos.total_2022_2026)} NA SUA CIDADE`,
     fecho: (c) => {
       const top = c.feitos.investimentos.top_funcoes;
       if (!top) return "NÚMEROS DO TESOURO NACIONAL.";
-      const areas = Object.entries(top).slice(0, 2).map(([f]) => f.toLowerCase()).join(" e ");
+      const areas = Object.entries(top).slice(0, 2).map(([f]) => nomeFuncao(f).toUpperCase()).join(" E ");
       return `ONDE MAIS ENTROU: ${areas}.`;
     },
     fonte: (c) => `Tesouro Transparente / STN · ${c.feitos ? c.feitos.periodo || "2022–2026" : "2022–2026"}`,
   },
   {
-    id: "gaz",
+    id: "gas",
     local: "feira",
-    texto: "COM O *LULA* O BOTIJÃO DE GÁS CAIU PRA METADE",
+    texto: "COM *LULA* O BOTIJÃO DE GÁS CAIU PRA METADE",
     fecho: "COM ~BOLSONARO~ VOCÊ PAGAVA O DOBRO.",
-    fonte: "ANP · Série histórica do preço médio do GLP 13kg, 2022 vs 2025",
+    fonte: "ANP · Série histórica do preço médio do GLP 13 kg, 2022 e 2025",
   },
   {
     id: "comunidade",

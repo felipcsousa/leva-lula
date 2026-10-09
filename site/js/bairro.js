@@ -1,6 +1,6 @@
 /* Telas do bairro: cartaz-manchete (placar), "O que fazer aqui" e o placar compartilhado com a cidade.
    Funções puras: estado -> string HTML. */
-import { B, esc, fmt, pct, plural, lider, nomeBairro, TIPO_ROTULO } from "./formato.js";
+import { B, esc, fmt, pct, plural, lider, nomeBairro, caminhoCidade, TIPO_ROTULO } from "./formato.js";
 
 export const fichaTse = (ano = 2026, extra = "") =>
   `<span class="ficha">Fonte: TSE · ${ano} · 1º turno${extra ? " · " + extra : ""}</span>`;
@@ -106,7 +106,10 @@ export function htmlManchete(e) {
   const sujeito = b || c.resumo;
   const semDado = b && (b.tipo === "sem_dado" || b.p_lula == null || b.p_flavio == null);
   const nome = b ? nomeBairro(b) : c.nome;
-  const lugar = b ? `${esc(c.nome)} — ${esc(c.uf)} ${seloRenda(b.faixa)}` : `Cidade inteira — ${esc(c.uf)}`;
+  // no bairro, o nome da cidade é o caminho de volta para a cidade inteira
+  const lugar = b
+    ? `<span><a href="${esc(caminhoCidade(c.cd))}" data-nav aria-label="${esc("Ver a cidade inteira: " + c.nome)}">${esc(c.nome)}</a> — ${esc(c.uf)}</span> ${seloRenda(b.faixa)}`
+    : `Cidade inteira — ${esc(c.uf)}`;
   const rotulo = b ? ((b.diag && b.diag.rotulo) || TIPO_ROTULO[b.tipo] || "") : "";
   const neutro = b && (b.tipo === "baixa" || b.tipo === "sem_dado");
   const carimbo = rotulo ? `<span class="carimbo${neutro ? " neutro" : ""}">${esc(rotulo)}</span>` : "";
@@ -115,7 +118,7 @@ export function htmlManchete(e) {
   const aviso = e.aviso ? `<p class="aviso" role="note">${esc(e.aviso)}</p>` : "";
 
   return `
-  <section class="cartaz manchete rasgo-topo torto-a" aria-labelledby="titulo">
+  <section class="cartaz manchete rasgo-topo torto-a" id="cartaz-placar" data-indice="Placar" aria-labelledby="titulo">
     <div class="topo-linha"><p class="lugar">${lugar}</p>${carimbo}</div>
     <h1 class="bairro-nome" id="titulo" tabindex="-1">${esc(nome)}</h1>
     ${aviso}
@@ -150,7 +153,7 @@ export function htmlOQueFazer(e) {
   }).join("");
   const todas = d.acoes.every((_, i) => lerFeito(`ll:${cd}:${b.g}:${i}`));
   return `
-  <section class="cartaz oque rasgo-baixo torto-b" id="oque" aria-labelledby="oqueT">
+  <section class="cartaz oque rasgo-baixo torto-b" id="oque" data-indice="O que fazer" aria-labelledby="oqueT">
     <h2 id="oqueT" tabindex="-1">O que fazer aqui</h2>
     ${d.texto ? `<p class="texto-diag">${esc(d.texto)}</p>` : ""}
     <ul class="acoes">${itens}</ul>

@@ -32,6 +32,7 @@ const PALETA = {
 };
 
 let cor = "branco"; // vale para todos os lambes da tela, A4 e stories
+let local = null;   // grupo "onde vai colar" aberto; se a tela nova tiver o mesmo grupo, a escolha é mantida
 
 /* ---------- fontes ---------- */
 let fontes = null;
@@ -405,29 +406,52 @@ function salvar(blob, nome) {
 const nomeArquivo = (item, c, b, ext) => `lambe-${item.id}-${c.cd}${b ? "-" + b.g : ""}-${cor}.${ext}`;
 const evento = (item, c, b, formato, modo) => ({ lambe: item.id, formato, cor, modo, municipio: c.nome, uf: c.uf });
 
+/* Celular e tablet: é ali que o menu de compartilhar do aparelho entrega a imagem direto pro stories e pro zap.
+   No computador o botão baixa o PNG. */
+const UA = navigator.userAgent || "";
+const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const MOVEL = IOS || /Android/i.test(UA) || !!(navigator.userAgentData && navigator.userAgentData.mobile);
+
 function baixarPng(blob, item, c, b, avisar) {
   salvar(blob, nomeArquivo(item, c, b, "png"));
-  avisar("Imagem salva — é só postar no stories");
+  // navegador de dentro de aplicativo (Instagram, Facebook) no Android não tem menu de compartilhar e costuma barrar o download
+  avisar(MOVEL && !navigator.share
+    ? "Imagem salva. Se não baixou, abra o site no Chrome ou no Safari."
+    : "Imagem salva — é só postar no stories");
   track("baixou_lambe", evento(item, c, b, "stories", "download"));
   return "download";
 }
 
-/* o PNG já está em cache no clique: o share é chamado de forma síncrona, ainda dentro da ativação do usuário */
+let espera = null; // { k, blob }: imagem que ficou pronta depois de o toque ter vencido; o próximo toque só envia
+
+/* Abre o menu de compartilhar do aparelho com o PNG. Com a imagem já em cache, o share é chamado de forma síncrona,
+   ainda dentro da ativação do usuário; se ela precisou ser gerada no clique e o navegador recusou (NotAllowedError),
+   a imagem fica guardada e o segundo toque envia na hora. */
 function enviarPng(blob, item, c, b, avisar) {
   const nome = nomeArquivo(item, c, b, "png");
   let arquivo = null;
   try { arquivo = new File([blob], nome, { type: "image/png" }); } catch (e) { arquivo = null; }
-  const texto = `Leva Lula — ${c.nome}-${c.uf}\n${location.origin}${b ? caminhoBairro(c.cd, b.g) : caminhoCidade(c.cd)}`;
-  if (arquivo && navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-    return navigator.share({ files: [arquivo], text: texto })
-      .then(() => { track("compartilhou_lambe", evento(item, c, b, "stories", "share")); return "share"; })
-      .catch((err) => {
-        // cancelou, ou tocou de novo com o menu ainda aberto: silêncio
-        if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) return null;
-        return baixarPng(blob, item, c, b, avisar);
-      });
+  if (!(MOVEL && arquivo && navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] }))) {
+    return Promise.resolve(baixarPng(blob, item, c, b, avisar));
   }
-  return Promise.resolve(baixarPng(blob, item, c, b, avisar));
+  const dados = { files: [arquivo] };
+  // no iOS, texto junto do arquivo faz WhatsApp e Instagram receberem só o texto: vai só a imagem
+  if (!IOS) dados.text = `Leva Lula — ${c.nome}-${c.uf}\n${location.origin}${b ? caminhoBairro(c.cd, b.g) : caminhoCidade(c.cd)}`;
+  const k = chave(item, c, b, "stories");
+  return navigator.share(dados)
+    .then(() => { espera = null; avisar(""); track("compartilhou_lambe", evento(item, c, b, "stories", "share")); return "share"; })
+    .catch((err) => {
+      const erro = err && err.name;
+      // cancelou, ou tocou de novo com o menu ainda aberto: silêncio
+      if (erro === "AbortError" || erro === "InvalidStateError") return null;
+      if (erro === "NotAllowedError" && !(espera && espera.k === k)) {
+        espera = { k, blob };
+        avisar("Imagem pronta — toque de novo pra enviar");
+        return null;
+      }
+      espera = null;
+      return baixarPng(blob, item, c, b, avisar);
+    });
 }
 
 let ocupado = false; // uma ação por vez: toque repetido não dispara download em dobro
@@ -455,7 +479,8 @@ function baixarA4(item, c, b, avisar) {
 
 /* "Mandar no stories/zap": menu de compartilhar do aparelho ou, sem isso, baixa o PNG */
 function mandarStories(item, c, b, avisar) {
-  const pronto = pngs.get(chave(item, c, b, "stories"));
+  const k = chave(item, c, b, "stories");
+  const pronto = pngs.get(k) || (espera && espera.k === k ? espera.blob : null);
   return travar(() => pronto
     ? enviarPng(pronto, item, c, b, avisar)
     : gerarPng(item, c, b).then((blob) => {
@@ -482,8 +507,14 @@ export function htmlLambes(e) {
   if (!grupos.length) return "";
   const botaoCor = (v, rotulo) =>
     `<button type="button" class="lambe-cor" data-lambe="cor" data-cor="${v}" aria-pressed="${cor === v}">${rotulo}</button>`;
+  // só um grupo aparece por vez: o primeiro da tela (em bairro "urna" já vem na frente) ou o que a pessoa tinha escolhido
+  if (!grupos.some((g) => g.id === local)) local = grupos[0].id;
+  const chips = grupos.map((g) => {
+    const n = g.itens.length;
+    return `<button type="button" class="lambe-local" data-lambe="local" data-local="${esc(g.id)}" aria-pressed="${g.id === local}" aria-label="${esc(`${g.curto || g.rotulo}, ${n} ${n === 1 ? "lambe" : "lambes"}`)}">${esc(g.curto || g.rotulo)}<span class="lambe-n" aria-hidden="true">${n}</span></button>`;
+  }).join("");
   const html = grupos.map((g, gi) => `
-      <div class="lambes-grupo">
+      <div class="lambes-grupo" data-local-grupo="${esc(g.id)}"${g.id === local ? "" : " hidden"}>
         <h3>${esc(g.rotulo)}</h3>
         ${g.onde ? `<p class="lambes-onde">${esc(g.onde)}</p>` : ""}
         <ul class="lambes-grade">${g.itens.map((i, k) => `
@@ -497,13 +528,14 @@ export function htmlLambes(e) {
         </ul>
       </div>`).join("");
   return `
-  <section class="cartaz lambes rasgo-topo rasgo-baixo torto-b" id="cartaz-lambes" aria-labelledby="lambesT">
+  <section class="cartaz lambes rasgo-topo rasgo-baixo torto-b" id="cartaz-lambes" data-indice="Lambes" aria-labelledby="lambesT">
     <h2 id="lambesT" tabindex="-1">Lambe-lambe pra colar e postar</h2>
-    <p class="sub">Uma frase por folha, com a fonte impressa. Imprima em A4 ou mande pro stories e pro zap.</p>
+    <p class="sub">Escolha onde vai colar. Uma frase por folha, com a fonte impressa. Imprima em A4 ou mande pro stories e pro zap.</p>
     <p class="lambes-aviso">${esc(AVISO)}</p>
     <div class="lambes-cores" role="group" aria-label="Cor do lambe">
       ${botaoCor("branco", "Fundo branco (gasta menos tinta)")}${botaoCor("preto", "Fundo preto")}
     </div>
+    <div class="lambes-locais" role="group" aria-label="Onde vai colar">${chips}</div>
     ${html}
     <p class="lambes-status" id="lambesStatus" role="status" aria-live="polite"></p>
   </section>`;
@@ -532,7 +564,10 @@ async function desenharTodos() {
   const minha = ++geracao;
   a.iniciado = true;
   const { cidade: c, bairro: b } = a.e;
-  for (const g of lambesDaTela(c, b)) {
+  // todos os grupos são desenhados (o PNG em cache é o que deixa o compartilhar funcionar no primeiro toque), mas o que está à vista vai primeiro
+  const grupos = lambesDaTela(c, b);
+  const aberto = grupos.filter((g) => g.id === local);
+  for (const g of [...aberto, ...grupos.filter((x) => x.id !== local)]) {
     for (const item of g.itens) {
       const cv = a.sec.querySelector(`canvas[data-lambe-tela="${item.id}"]`);
       if (minha !== geracao || !cv || !cv.isConnected) return;
@@ -581,10 +616,23 @@ function trocarCor(raiz, nova) {
   track("lambe_cor", { cor });
 }
 
-/* clique em qualquer botão com data-lambe: "cor", "a4" ou "stories" */
+/* troca o grupo à vista só mexendo em hidden/aria-pressed: os canvas continuam os mesmos */
+function trocarLocal(raiz, novo) {
+  if (!novo || novo === local) return;
+  const grupos = [...raiz.querySelectorAll(".lambes-grupo")];
+  if (!grupos.some((g) => g.dataset.localGrupo === novo)) return;
+  local = novo;
+  grupos.forEach((g) => { g.hidden = g.dataset.localGrupo !== local; });
+  raiz.querySelectorAll("[data-lambe='local']").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.local === local)));
+  if (ativo && ativo.iniciado) desenharTodos(); // recomeça pelo grupo recém-aberto; o PNG já em cache não é refeito
+  track("lambe_local", { local });
+}
+
+/* clique em qualquer botão com data-lambe: "cor", "local", "a4" ou "stories" */
 export function acionarLambe(el, e, raiz) {
   const acao = el.dataset.lambe;
   if (acao === "cor") { trocarCor(raiz, el.dataset.cor); return; }
+  if (acao === "local") { trocarLocal(raiz, el.dataset.local); return; }
   const c = e.cidade, b = e.bairro;
   const item = c && lambesDaTela(c, b).flatMap((g) => g.itens).find((i) => i.id === el.dataset.id);
   if (!item) return;
