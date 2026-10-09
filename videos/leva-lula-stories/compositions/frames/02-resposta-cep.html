@@ -1,0 +1,139 @@
+<template>
+  <style>
+    @font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-1Ptgg87LROyAm3Kz-C8CSKlv.woff2") format('woff2');}
+    @font-face{font-family:'Archivo';font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format('woff2');}
+    @font-face{font-family:'Archivo';font-style:normal;font-weight:900;font-display:swap;src:url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format('woff2');}
+
+    #root{position:relative;width:1080px;height:1920px;overflow:hidden;}
+    #root .clip{position:absolute;inset:0;}
+
+    /* muro: chao do lambe-lambe */
+    .f02-wall{
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(237,228,208,.07) 0%, rgba(26,21,18,0) 55%),
+        radial-gradient(ellipse at 50% 50%, rgba(26,21,18,0) 45%, rgba(26,21,18,.55) 100%),
+        repeating-linear-gradient(0deg, rgba(26,21,18,.10) 0 3px, rgba(26,21,18,0) 3px 118px),
+        repeating-linear-gradient(90deg, rgba(26,21,18,.07) 0 2px, rgba(26,21,18,0) 2px 236px),
+        repeating-linear-gradient(37deg, rgba(237,228,208,.025) 0 1px, rgba(237,228,208,0) 1px 7px),
+        #413C36;
+    }
+
+    /* cartaz */
+    .f02-glue{position:absolute;left:80px;top:300px;width:920px;height:1260px;background:rgba(237,228,208,.16);transform-origin:50% 50%;}
+    .f02-poster{
+      position:absolute;left:100px;top:300px;width:880px;height:1260px;
+      background:
+        radial-gradient(ellipse at 20% 12%, rgba(143,13,23,.00) 0%, rgba(26,21,18,.00) 100%),
+        radial-gradient(circle at 78% 30%, rgba(26,21,18,.05) 0 120px, rgba(26,21,18,0) 260px),
+        radial-gradient(circle at 18% 80%, rgba(26,21,18,.06) 0 100px, rgba(26,21,18,0) 280px),
+        repeating-linear-gradient(0deg, rgba(26,21,18,.035) 0 1px, rgba(26,21,18,0) 1px 4px),
+        repeating-linear-gradient(90deg, rgba(26,21,18,.025) 0 1px, rgba(26,21,18,0) 1px 6px),
+        #EDE4D0;
+      transform-origin:50% 50%;
+    }
+    .f02-rule{position:absolute;left:34px;top:34px;right:34px;bottom:34px;border:6px solid #1A1512;}
+    .f02-rule::after{content:"";position:absolute;left:10px;top:10px;right:10px;bottom:10px;border:3px solid #1A1512;}
+
+    .f02-a{position:absolute;left:0;right:0;top:92px;text-align:center;font-family:'Anton',sans-serif;font-weight:400;font-size:176px;line-height:1;color:#1A1512;white-space:nowrap;}
+    .f02-tem{position:absolute;left:0;right:0;top:270px;height:240px;text-align:center;font-family:'Anton',sans-serif;font-weight:400;font-size:224px;line-height:1;color:#C1121F;white-space:nowrap;}
+    .f02-tem .f02-line{position:relative;display:inline-block;}
+    .f02-w{display:inline-block;margin:0 10px;}
+    .f02-mark{position:absolute;left:-14px;right:-10px;bottom:-6px;height:34px;background:#C1121F;transform-origin:0% 50%;z-index:0;
+      clip-path:polygon(0% 18%,3% 0%,12% 10%,30% 2%,52% 12%,74% 0%,92% 8%,100% 22%,98% 62%,100% 100%,80% 88%,58% 100%,34% 90%,14% 100%,2% 92%,0% 60%);}
+    .f02-w{position:relative;z-index:1;}
+
+    .f02-label{position:absolute;left:92px;top:714px;font-family:'Archivo',sans-serif;font-weight:900;font-size:50px;letter-spacing:8px;line-height:1;color:#1A1512;}
+    .f02-field{position:absolute;left:0;right:0;top:790px;height:230px;display:flex;justify-content:center;align-items:center;gap:8px;}
+    .f02-box{position:relative;width:80px;height:230px;border:7px solid #1A1512;box-sizing:border-box;background:rgba(26,21,18,.04);}
+    .f02-blank{position:absolute;left:16px;right:16px;bottom:34px;height:7px;background:#1A1512;opacity:.28;}
+    .f02-dig{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:'Anton',sans-serif;font-weight:400;font-size:138px;line-height:1;color:#1A1512;opacity:0;}
+    .f02-hy{width:56px;height:230px;display:flex;align-items:center;justify-content:center;}
+    .f02-hy i{display:block;width:44px;height:14px;background:#1A1512;}
+  </style>
+
+  <div id="root" data-composition-id="02-resposta-cep" data-start="0" data-duration="3.5" data-width="1080" data-height="1920">
+    <div class="clip f02-wall" data-start="0" data-duration="3.5" data-track-index="0"></div>
+
+    <div class="f02-glue" id="f02-glue"></div>
+    <div class="f02-poster" id="f02-poster">
+      <div class="f02-rule"></div>
+      <div class="f02-a" id="f02-a">A RESPOSTA</div>
+      <div class="f02-tem">
+        <span class="f02-line">
+          <span class="f02-mark" id="f02-mark"></span>
+          <span class="f02-w" id="f02-w1">TEM</span><span class="f02-w" id="f02-w2">CEP.</span>
+        </span>
+      </div>
+      <div class="f02-label">CEP</div>
+      <div class="f02-field" id="f02-field">
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">1</span></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">2</span></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">3</span></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">4</span></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">5</span></div>
+        <div class="f02-hy"><i></i></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">6</span></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">7</span></div>
+        <div class="f02-box"><i class="f02-blank"></i><span class="f02-dig">8</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      // bordas rasgadas deterministicas (LCG com semente fixa)
+      function ragged(seed, w, h, step, amp) {
+        var s = seed;
+        function r() { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }
+        var pts = [], i, x, y;
+        for (x = 0; x < w; x += step) pts.push([x, r() * amp]);
+        for (y = 0; y < h; y += step) pts.push([w - r() * amp, y]);
+        for (x = w; x > 0; x -= step) pts.push([x, h - r() * amp]);
+        for (y = h; y > 0; y -= step) pts.push([r() * amp, y]);
+        return "polygon(" + pts.map(function (p) { return p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px"; }).join(",") + ")";
+      }
+      document.getElementById("f02-poster").style.clipPath = ragged(7, 880, 1260, 44, 9);
+      document.getElementById("f02-glue").style.clipPath = ragged(19, 920, 1260, 52, 14);
+
+      var ROT = 1.5;
+
+      // Scene 1 (0.0): cartaz cola de uma vez, ja com "A RESPOSTA"
+      tl.fromTo("#f02-poster", { scale: 1.07, rotation: ROT + 1.2, y: -26, opacity: 0 },
+                               { scale: 1, rotation: ROT, y: 0, opacity: 1, duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#f02-glue", { scale: 1.07, rotation: ROT + 1.2, y: -26, opacity: 0 },
+                             { scale: 1, rotation: ROT - 0.6, y: 0, opacity: 1, duration: 0.2, ease: "power4.out" }, 0);
+
+      // "TEM CEP." entra em vermelho, palavra por palavra
+      tl.fromTo("#f02-w1", { scale: 1.35, y: -24, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.16, ease: "power4.out" }, 0.35);
+      tl.fromTo("#f02-w2", { scale: 1.35, y: -24, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.16, ease: "power4.out" }, 0.7);
+
+      // Scene 2 (1.0-2.3): digitos batem como carimbo, desalinhamento fixo por digito
+      var digs = document.querySelectorAll("#f02-field .f02-dig");
+      var blanks = document.querySelectorAll("#f02-field .f02-blank");
+      var times = [1.0, 1.14, 1.28, 1.42, 1.56, 1.76, 1.98, 2.3];
+      var off = [
+        { x: -3, y: 4, r: -2.5 }, { x: 4, y: -3, r: 2 }, { x: -2, y: 6, r: 3 }, { x: 5, y: 2, r: -3 },
+        { x: -4, y: -4, r: 1.5 }, { x: 3, y: 5, r: -2 }, { x: -5, y: -2, r: 3.5 }, { x: 2, y: 3, r: -1.5 }
+      ];
+      for (var i = 0; i < 8; i++) {
+        var last = i === 7;
+        tl.set(blanks[i], { opacity: 0 }, times[i]);
+        tl.fromTo(digs[i],
+          { scale: last ? 1.9 : 1.6, opacity: 0, x: off[i].x, y: off[i].y - 14, rotation: off[i].r * 2.2 },
+          { scale: 1, opacity: 0.94, x: off[i].x, y: off[i].y, rotation: off[i].r, duration: last ? 0.14 : 0.1, ease: "power4.out" },
+          times[i]);
+      }
+
+      // Scene 3 (2.3): ultima casa preenche; marcador vermelho risca sob "TEM CEP."; segura parado
+      tl.fromTo("#f02-mark", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power3.out" }, 2.3);
+      tl.fromTo("#f02-poster", { y: 0 }, { y: 5, duration: 0.05, ease: "power2.out" }, 2.3);
+      tl.to("#f02-poster", { y: 0, duration: 0.12, ease: "power2.out" }, 2.35);
+
+      window.__timelines["02-resposta-cep"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,306 @@
+<template id="05-convite-template">
+  <div id="root" data-composition-id="05-convite" data-width="1080" data-height="1920">
+    <style>
+      @font-face {
+        font-family: "Anton";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("assets/fonts/captured-1Ptgg87LROyAm3Kz-C8CSKlv.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: "Archivo";
+        font-style: normal;
+        font-weight: 800;
+        font-stretch: 100%;
+        font-display: swap;
+        src: url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: "Archivo";
+        font-style: normal;
+        font-weight: 900;
+        font-stretch: 100%;
+        font-display: swap;
+        src: url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+      #root [id="05-convite-wall"],
+      #root [id="05-convite-stage"] {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+      #root [id="05-convite-wall"] {
+        background-color: #413c36;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        background-size: 360px 360px;
+      }
+
+      /* ---- cartaz vermelho ---- */
+      #root [id="05-convite-poster"] {
+        position: absolute;
+        left: 80px;
+        top: 280px;
+        width: 920px;
+        height: 660px;
+        transform-origin: 50% 50%;
+      }
+      #root [id="05-convite-poster-paper"] {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 920px;
+        height: 660px;
+        background-color: #c1121f;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.02  0 0 0 0 0.02  0 0 0 0.35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        background-size: 300px 300px;
+        clip-path: polygon(0.5% 1.5%, 6% 0.4%, 14% 1.6%, 25% 0.2%, 38% 1.2%, 52% 0.1%, 66% 1.4%, 79% 0.3%, 91% 1.3%, 99.5% 0.2%, 100% 12%, 99.2% 30%, 100% 52%, 99.4% 74%, 100% 96%, 93% 99.7%, 80% 98.6%, 66% 99.9%, 52% 98.7%, 38% 99.8%, 24% 98.9%, 11% 99.9%, 0.3% 98.8%, 0% 80%, 0.8% 58%, 0% 36%, 0.6% 14%);
+      }
+      #root [class~="05-convite-hl"] {
+        position: absolute;
+        left: 0;
+        width: 920px;
+        text-align: center;
+        font-family: "Anton", sans-serif;
+        font-weight: 400;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #ede4d0;
+        text-shadow: 2px 2px 0 rgba(28, 20, 16, 0.25), 4px 4px 0 rgba(28, 20, 16, 0.2), 6px 6px 0 rgba(28, 20, 16, 0.15);
+      }
+      #root [id="05-convite-l1"] {
+        top: 10px;
+        font-size: 360px;
+        line-height: 1;
+        letter-spacing: 0.01em;
+      }
+      #root [id="05-convite-l2"] {
+        top: 345px;
+        font-size: 259px;
+        line-height: 1;
+        letter-spacing: 0.005em;
+      }
+
+      /* ---- folha do wordmark ---- */
+      #root [id="05-convite-sheet"] {
+        position: absolute;
+        left: 120px;
+        top: 880px;
+        width: 840px;
+        height: 290px;
+        transform-origin: 50% 50%;
+      }
+      #root [id="05-convite-sheet-paper"] {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 840px;
+        height: 290px;
+        background-color: #ede4d0;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0.3 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        background-size: 300px 300px;
+        clip-path: polygon(0.4% 2.5%, 8% 0.6%, 19% 2.2%, 31% 0.4%, 45% 2%, 58% 0.3%, 72% 2.4%, 85% 0.5%, 99.4% 1.8%, 100% 20%, 99% 44%, 100% 70%, 99.3% 97%, 90% 99.2%, 76% 97.8%, 62% 99.6%, 47% 98%, 33% 99.7%, 18% 98.2%, 6% 99.5%, 0.2% 97.5%, 1% 74%, 0% 48%, 0.9% 22%);
+      }
+      #root [id="05-convite-wordmark"] {
+        position: absolute;
+        left: 0;
+        top: 14px;
+        width: 840px;
+        text-align: center;
+        font-family: "Anton", sans-serif;
+        font-weight: 400;
+        font-size: 204px;
+        line-height: 1.1;
+        letter-spacing: 0.01em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #1a1512;
+      }
+      #root [id="05-convite-wordmark"] [class~="05-convite-lula"] {
+        color: #c1121f;
+      }
+
+      /* ---- tira da URL ---- */
+      #root [id="05-convite-strip"] {
+        position: absolute;
+        left: 70px;
+        top: 1285px;
+        width: 940px;
+        height: 170px;
+        transform-origin: 50% 50%;
+      }
+      #root [id="05-convite-strip-paper"] {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 940px;
+        height: 170px;
+        background-color: #ede4d0;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='5'/><feColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0.3 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        background-size: 300px 300px;
+        clip-path: polygon(0.3% 3%, 7% 0.8%, 17% 3.5%, 29% 0.6%, 42% 3%, 55% 0.5%, 68% 3.2%, 81% 0.7%, 92% 2.8%, 99.6% 1%, 100% 35%, 99.4% 68%, 100% 96%, 91% 98.6%, 78% 96.8%, 64% 99%, 50% 97%, 36% 99.2%, 22% 97.2%, 9% 99%, 0.3% 96.8%, 0.9% 66%, 0% 34%);
+      }
+      #root [id="05-convite-url"] {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 940px;
+        height: 170px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Archivo", sans-serif;
+        font-weight: 800;
+        font-size: 64px;
+        letter-spacing: -0.015em;
+        white-space: nowrap;
+        color: #1a1512;
+      }
+
+      /* ---- linha de apoio direto no muro ---- */
+      #root [id="05-convite-tag"] {
+        position: absolute;
+        left: 70px;
+        top: 1505px;
+        width: 940px;
+        text-align: center;
+        font-family: "Archivo", sans-serif;
+        font-weight: 800;
+        font-size: 38px;
+        line-height: 1;
+        letter-spacing: 0.24em;
+        padding-left: 0.24em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #ede4d0;
+      }
+    </style>
+
+    <div id="05-convite-wall" class="clip" data-start="0" data-duration="5" data-track-index="0"></div>
+
+    <div id="05-convite-stage" class="clip" data-start="0" data-duration="5" data-track-index="1">
+      <div id="05-convite-poster">
+        <div id="05-convite-poster-paper"></div>
+        <div id="05-convite-l1" class="05-convite-hl">DIGITE</div>
+        <div id="05-convite-l2" class="05-convite-hl">SEU CEP.</div>
+      </div>
+
+      <div id="05-convite-sheet">
+        <div id="05-convite-sheet-paper"></div>
+        <div id="05-convite-wordmark">LEVA <span class="05-convite-lula">LULA</span></div>
+      </div>
+
+      <div id="05-convite-strip">
+        <div id="05-convite-strip-paper"></div>
+        <div id="05-convite-url">leva-lula-omega.vercel.app</div>
+      </div>
+
+      <div id="05-convite-tag">CADA BAIRRO CONTA</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        var tl = gsap.timeline({ paused: true });
+        var q = function (n) {
+          return '[id="05-convite-' + n + '"]';
+        };
+
+        // Beat grid (music beats = Scene starts): 0.0 / 1.2 / 2.4. SEU CEP. lands on the mid-beat 0.6.
+        var B0 = 0.0, BMID = 0.6, B1 = 1.2, B2 = 2.4;
+
+        // Scene 1 - cartaz vermelho cola (slam, ease power4.out) com DIGITE ja impresso
+        tl.fromTo(
+          q("poster"),
+          { scale: 1.32, rotation: -5, y: -60, opacity: 0, filter: "blur(10px)" },
+          { scale: 1, rotation: -2, y: 0, opacity: 1, filter: "blur(0px)", duration: 0.34, ease: "power4.out" },
+          B0
+        );
+        tl.fromTo(
+          q("l1"),
+          { scale: 1.18, opacity: 0, filter: "blur(8px)" },
+          { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" },
+          B0 + 0.04
+        );
+        // SEU CEP. - segunda batida, entrada lateral (expo.out), diferente do DIGITE
+        tl.fromTo(
+          q("l2"),
+          { x: 420, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.3, ease: "expo.out" },
+          BMID
+        );
+        // pequeno tranco no cartaz quando SEU CEP. estala
+        tl.to(q("poster"), { x: -9, duration: 0.05, ease: "power2.out" }, BMID + 0.05);
+        tl.to(q("poster"), { x: 0, duration: 0.2, ease: "power3.out" }, BMID + 0.1);
+
+        // Scene 2 - folha com wordmark cola sobre a borda do cartaz (circ.out, gira pro lado oposto)
+        tl.fromTo(
+          q("sheet"),
+          { scale: 1.28, rotation: 5, y: 70, opacity: 0, filter: "blur(8px)" },
+          { scale: 1, rotation: 1.5, y: 0, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "circ.out" },
+          B1
+        );
+        tl.fromTo(
+          q("wordmark"),
+          { scale: 1.12, opacity: 0.6 },
+          { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" },
+          B1 + 0.1
+        );
+
+        // Scene 3 - tira de papel com a URL cola e fica parada ate o fim
+        tl.fromTo(
+          q("strip"),
+          { scale: 1.22, rotation: 3, y: 90, opacity: 0, filter: "blur(8px)" },
+          { scale: 1, rotation: -1, y: 0, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "expo.out" },
+          B2
+        );
+        // linha de apoio direto no muro, logo apos a tira
+        tl.fromTo(
+          q("tag"),
+          { y: 26, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" },
+          B2 + 0.35
+        );
+
+        // Hold: jitter sutil SOMENTE no cartaz vermelho (valores fixos, deterministico, sem repeat)
+        var jit = [
+          [0.4, -2.15, 1.5, -1],
+          [0.2, -1.85, -1.5, 1],
+          [0.2, -2.1, 1, 1.5],
+          [0.2, -1.9, -1, -1],
+          [0.2, -2.15, 1.5, 0.5],
+          [0.2, -1.85, -1.5, 1],
+          [0.2, -2.1, 1, -1.5],
+          [0.2, -1.9, -1, 1],
+        ];
+        var t = 0.9;
+        for (var i = 0; i < 20; i++) {
+          var j = jit[i % jit.length];
+          t += 0.2;
+          if (t > 4.85) break;
+          tl.to(q("poster"), { rotation: j[1], x: j[2], y: j[3], duration: 0.04, ease: "steps(1)" }, t);
+        }
+        // fecha o jitter na pose-base para o hold final (ultimos ~2.5s ficam parados exceto o cartaz)
+        tl.to(q("poster"), { rotation: -2, x: 0, y: 0, duration: 0.04, ease: "steps(1)" }, 4.9);
+
+        // ancora a duracao
+        tl.to({}, { duration: 0.01 }, 4.99);
+
+        window.__timelines["05-convite"] = tl;
+      })();
+    </script>
+  </div>
+</template>

@@ -1,0 +1,156 @@
+<template>
+  <div id="root" data-composition-id="03-o-que-recebe" data-width="1080" data-height="1920" data-start="0" data-duration="5">
+    <style>
+      @font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-1Ptgg87LROyAm3K8-C8CSKlvPfE.woff2") format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;}
+      @font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-1Ptgg87LROyAm3K9-C8CSKlvPfE.woff2") format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+      @font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-1Ptgg87LROyAm3Kz-C8CSKlv.woff2") format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+      @font-face{font-family:'Archivo';font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLyTOxKsv4RnUPU.woff2") format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;}
+      @font-face{font-family:'Archivo';font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+      @font-face{font-family:'Archivo';font-style:normal;font-weight:900;font-display:swap;src:url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLyTOxKsv4RnUPU.woff2") format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;}
+      @font-face{font-family:'Archivo';font-style:normal;font-weight:900;font-display:swap;src:url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+
+      #root{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;font-family:'Archivo',sans-serif;}
+
+      /* Muro: ground full-bleed */
+      #f03-wall{position:absolute;left:0;top:0;width:1080px;height:1920px;background-color:#413C36;
+        background-image:
+          url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .32 -.08'/></filter><rect width='100%25' height='100%25' filter='url(%23m)'/></svg>"),
+          url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .2 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+        background-size:600px 600px,300px 300px;}
+
+      #f03-cam{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:540px 900px;}
+      #f03-stack{position:absolute;left:0;top:0;width:1080px;height:1920px;}
+
+      /* Cartaz: wrapper (posição, rotação, sombra dura) + folha recortada */
+      .f03-poster{position:absolute;transform-origin:50% 50%;filter:drop-shadow(5px 7px 0 rgba(10,8,6,.42));}
+      .f03-sheet{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;background:#EDE4D0;color:#1A1512;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;}
+      .f03-sheet::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+        background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .26  0 0 0 0 .14  0 0 0 .5 0'/></filter><rect width='100%25' height='100%25' filter='url(%23p)'/></svg>");}
+      .f03-fold{position:absolute;left:-5%;width:110%;height:2px;background:rgba(26,21,18,.11);}
+
+      .f03-chip{position:relative;align-self:flex-start;font-family:'Archivo',sans-serif;font-weight:900;font-size:29px;line-height:1;letter-spacing:3px;text-transform:uppercase;padding:12px 20px 11px;background:#C1121F;color:#EDE4D0;white-space:nowrap;margin-bottom:22px;}
+      .f03-titlewrap{position:relative;padding-left:40px;}
+      .f03-bar{position:absolute;left:0;top:4px;bottom:4px;width:14px;background:#C1121F;transform-origin:50% 0%;}
+      .f03-title{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;line-height:.95;color:#1A1512;white-space:nowrap;margin:0;}
+      .f03-title span{display:block;}
+
+      /* Cartaz 1 */
+      #f03-p1{left:90px;top:280px;width:900px;height:420px;}
+      #f03-p1 .f03-sheet{padding:38px 50px 0;clip-path:polygon(.5% 1.6%,6% .3%,13% 1.5%,22% .2%,31% 1.3%,40% .1%,52% 1.4%,63% .3%,74% 1.6%,85% .2%,94% 1.3%,99.6% .5%,99% 15%,100% 34%,99.2% 53%,100% 75%,99.4% 98.4%,93% 99.7%,84% 98.5%,72% 99.8%,60% 98.6%,48% 99.6%,36% 98.4%,24% 99.8%,12% 98.6%,3% 99.6%,.2% 98.3%,.8% 80%,0% 60%,.9% 38%,.1% 18%);}
+      #f03-p1 .f03-title{font-size:112px;}
+
+      /* Cartaz 2 */
+      #f03-p2{left:90px;top:640px;width:900px;height:430px;}
+      #f03-p2 .f03-sheet{padding:36px 50px 0;clip-path:polygon(.2% .9%,8% 1.7%,17% .3%,27% 1.6%,38% .2%,47% 1.5%,58% .1%,69% 1.7%,79% .4%,90% 1.5%,99.7% .2%,98.8% 20%,100% 41%,99.1% 63%,100% 85%,99.5% 99.3%,91% 98.2%,81% 99.7%,70% 98.4%,59% 99.8%,49% 98.3%,37% 99.6%,26% 98.5%,15% 99.7%,6% 98.4%,.3% 99.5%,1% 78%,0% 55%,1% 32%,.2% 12%);}
+      #f03-p2 .f03-title{font-size:124px;}
+
+      /* Cartaz 3 (vermelho) */
+      #f03-p3{left:80px;top:990px;width:920px;height:540px;}
+      #f03-p3 .f03-sheet{padding:74px 50px 0;background:#C1121F;color:#EDE4D0;clip-path:polygon(.4% 1.2%,7% .2%,15% 1.1%,24% .1%,34% 1%,44% .2%,55% 1.2%,66% .1%,76% 1.1%,87% .3%,96% 1%,99.8% .4%,99% 17%,100% 38%,99.3% 58%,100% 80%,99.6% 99%,92% 98.2%,82% 99.8%,71% 98.4%,60% 99.7%,49% 98.3%,38% 99.6%,27% 98.4%,15% 99.8%,5% 98.5%,.3% 99.3%,1% 82%,0% 62%,.9% 40%,.1% 20%);}
+      #f03-p3 .f03-sheet::after{mix-blend-mode:multiply;opacity:.4;}
+      #f03-p3 .f03-chip{background:#EDE4D0;color:#C1121F;}
+      #f03-p3 .f03-bar{background:#EDE4D0;}
+      #f03-p3 .f03-title{font-size:158px;color:#EDE4D0;text-shadow:2px 2px 0 rgba(28,20,16,.25),4px 4px 0 rgba(28,20,16,.2),6px 6px 0 rgba(28,20,16,.15);}
+      #f03-arrow{position:absolute;right:46px;bottom:70px;width:330px;height:210px;overflow:visible;}
+      #f03-arrow path{fill:none;stroke:#EDE4D0;stroke-width:24;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 3;stroke-dashoffset:1;}
+    </style>
+
+    <div id="f03-wall" class="clip" data-start="0" data-duration="5" data-track-index="0"></div>
+
+    <div id="f03-cam" class="clip" data-start="0" data-duration="5" data-track-index="1">
+      <div id="f03-stack">
+
+        <div id="f03-p1" class="f03-poster">
+          <div class="f03-sheet">
+            <div class="f03-fold" style="top:84%;transform:rotate(-1.2deg)"></div>
+            <div id="f03-chip1" class="f03-chip">Lula × Flávio · 1º turno 2026</div>
+            <div class="f03-titlewrap">
+              <div id="f03-bar1" class="f03-bar"></div>
+              <h2 class="f03-title"><span>A disputa</span><span>no seu bairro</span></h2>
+            </div>
+          </div>
+        </div>
+
+        <div id="f03-p2" class="f03-poster">
+          <div class="f03-sheet">
+            <div class="f03-fold" style="top:38%;transform:rotate(1deg)"></div>
+            <div id="f03-chip2" class="f03-chip">Abstenção</div>
+            <div class="f03-titlewrap">
+              <div id="f03-bar2" class="f03-bar"></div>
+              <h2 class="f03-title"><span>Quem não</span><span>foi votar</span></h2>
+            </div>
+          </div>
+        </div>
+
+        <div id="f03-p3" class="f03-poster">
+          <div class="f03-sheet">
+            <div class="f03-fold" style="top:70%;transform:rotate(-.8deg)"></div>
+            <div id="f03-chip3" class="f03-chip">Plano de ação</div>
+            <div class="f03-titlewrap">
+              <div id="f03-bar3" class="f03-bar"></div>
+              <h2 class="f03-title"><span>O que fazer</span><span>na rua</span></h2>
+            </div>
+            <svg id="f03-arrow" viewBox="0 0 330 210" xmlns="http://www.w3.org/2000/svg">
+              <path id="f03-arrow-shaft" pathLength="1" d="M 14 150 C 70 40, 170 20, 262 118"/>
+              <path id="f03-arrow-head" pathLength="1" d="M 208 112 L 266 124 L 252 66"/>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      // Câmera: empurrão lento e contínuo por baixo de tudo (cartazes seguram parados).
+      tl.fromTo("#f03-cam", { scale: 1 }, { scale: 1.012, duration: 5, ease: "none" }, 0);
+
+      // Cola um cartaz: voa de frente (escala + giro) e bate no muro exatamente em `land`.
+      function paste(id, land, dur, rot, fromRot, nudge, squash) {
+        var s = land - dur;
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.05, ease: "none" }, s);
+        tl.fromTo(id, { scale: 1.14, rotation: fromRot, y: -26 },
+                      { scale: 1, rotation: rot, y: 0, duration: dur, ease: "power3.in" }, s);
+        // amassadinho no impacto
+        tl.to(id, { scale: squash, duration: 0.05, ease: "power1.out" }, land);
+        tl.to(id, { scale: 1, duration: 0.14, ease: "power2.out" }, land + 0.05);
+        // tranco na pilha inteira
+        tl.to("#f03-stack", { y: nudge, duration: 0.05, ease: "power1.out" }, land);
+        tl.to("#f03-stack", { y: 0, duration: 0.18, ease: "power2.out" }, land + 0.05);
+      }
+      // Etiqueta varre da esquerda, barra vermelha desce, logo após a batida.
+      function reveal(n, land) {
+        tl.fromTo("#f03-chip" + n, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.22, ease: "power3.out" }, land + 0.04);
+        tl.fromTo("#f03-bar" + n, { scaleY: 0 }, { scaleY: 1, duration: 0.26, ease: "power3.out" }, land + 0.08);
+      }
+
+      // Scene 1 · 0.0s — cartaz 1 (−2.5°) cola no terço superior
+      paste("#f03-p1", 0.16, 0.16, -2.5, -5, 4, 1.012);
+      reveal(1, 0.16);
+
+      // Scene 2 · 1.4s — cartaz 2 (+2°) cola no meio, sobre a borda do 1
+      paste("#f03-p2", 1.4, 0.2, 2, 5, 5, 1.012);
+      reveal(2, 1.4);
+
+      // Scene 3 · 2.9s — cartaz vermelho (−1.5°), maior, cola embaixo (impact-heavy)
+      paste("#f03-p3", 2.9, 0.22, -1.5, -4.5, 10, 1.02);
+      reveal(3, 2.9);
+
+      // Seta de marcador desenha ao lado do título (svg-path-draw, pathLength normalizado)
+      tl.fromTo("#f03-arrow-shaft", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: "power2.out" }, 3.2);
+      tl.fromTo("#f03-arrow-head", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" }, 3.6);
+
+      // Jitter sutil só no cartaz vermelho (passos curtos, valores fixos = determinístico)
+      var jx = [1.4, -1.2, 1.8, -1.5, 0.9, -1.8, 1.2, -0.9, 1.6, -1.3, 1.0, -1.7, 1.3, -1.0, 1.5, 0];
+      var jr = [0.18, -0.22, 0.25, -0.16, 0.2, -0.24, 0.15, -0.2, 0.22, -0.18, 0.16, -0.23, 0.19, -0.15, 0.21, 0];
+      for (var i = 0; i < jx.length; i++) {
+        tl.to("#f03-p3", { x: jx[i], rotation: -1.5 + jr[i], duration: 0.05, ease: "none" }, 3.4 + i * 0.1);
+      }
+
+      window.__timelines["03-o-que-recebe"] = tl;
+    </script>
+  </div>
+</template>

@@ -1,0 +1,104 @@
+{
+  "typography": [
+    {
+      "role": "display",
+      "fontFamily": "Anton",
+      "fontSize": "150px",
+      "fontWeight": "400",
+      "lineHeight": "132px",
+      "letterSpacing": "-2.25px",
+      "color": "#1A1512",
+      "sampleText": "Leva Lula"
+    },
+    {
+      "role": "body",
+      "fontFamily": "Archivo",
+      "fontSize": "32px",
+      "fontWeight": "900",
+      "lineHeight": "35.84px",
+      "letterSpacing": "normal",
+      "color": "#1A1512",
+      "sampleText": "Em qual bairro Lula ainda vira? Digite um CEP e veja a dispu"
+    },
+    {
+      "role": "label",
+      "fontFamily": "Archivo",
+      "fontSize": "17px",
+      "fontWeight": "900",
+      "lineHeight": "25.5px",
+      "letterSpacing": "0.51px",
+      "color": "#1A1512",
+      "sampleText": "CEP"
+    },
+    {
+      "role": "link",
+      "fontFamily": "Anton",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "lineHeight": "16px",
+      "letterSpacing": "0.64px",
+      "color": "#1A1512",
+      "sampleText": "São Paulo"
+    }
+  ],
+  "spacing": {
+    "observed": [
+      8,
+      10,
+      12,
+      18,
+      28,
+      30,
+      34
+    ],
+    "baseUnit": 4
+  },
+  "radius": [],
+  "shadows": [
+    {
+      "value": "rgba(0, 0, 0, 0.35) 2px 3px 0px 0px",
+      "count": 6
+    },
+    {
+      "value": "rgb(143, 13, 23) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 8px 20px 0px",
+      "count": 1
+    }
+  ],
+  "buttons": [
+    {
+      "label": "Ver meu bairro",
+      "background": "#C1121F",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#EDE4D0",
+      "padding": "0px 18px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(237, 228, 208)",
+      "boxShadow": "rgb(143, 13, 23) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 8px 20px 0px",
+      "fontSize": "13px",
+      "fontWeight": "900",
+      "height": "52px"
+    },
+    {
+      "label": "Procurar pela cidade",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#C1121F",
+      "padding": "12px 0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(193, 18, 31)",
+      "boxShadow": "none",
+      "fontSize": "13.5px",
+      "fontWeight": "700",
+      "height": "44.25px"
+    }
+  ],
+  "cards": [],
+  "nav": null,
+  "chips": [],
+  "statCells": [],
+  "tabs": [],
+  "backgrounds": [],
+  "glass": []
+}

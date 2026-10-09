@@ -446,6 +446,36 @@ body.busca-aberta #resultado:not(:empty){margin-top:0}
 .criterios > div{padding:12px 0; border-bottom:2px dashed var(--risca)}
 .criterios dt{display:flex; align-items:center; gap:9px; font:400 clamp(18px,2.6vw,23px)/1.1 var(--fonte-display); letter-spacing:.015em; text-transform:uppercase}
 .criterios dd{margin:.4em 0 0; font-size:15px; line-height:1.55; max-width:68ch}
+/* recolhido quando há resultado na tela: só o título, com a indicação de abrir/fechar; sem JS fica aberto */
+.criterio-d > summary{list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; cursor:pointer}
+.criterio-d > summary::-webkit-details-marker{display:none}
+.criterio-d > summary h2{margin:0}
+.criterio-d[open] > summary{margin-bottom:.5em}
+.criterio-ind{
+  flex:none; display:inline-flex; align-items:center; min-height:34px; padding:0 10px;
+  font:900 12px/1 var(--fonte-corpo); letter-spacing:.06em; text-transform:uppercase;
+  color:var(--papel); background:var(--tinta); box-shadow:2px 3px 0 rgba(0,0,0,.35);
+}
+.criterio-ind::before{content:"abrir +"}
+.criterio-d[open] .criterio-ind::before{content:"fechar –"}
+.criterio-d > summary:hover .criterio-ind{background:var(--verm)}
+
+/* ============ artes pro zap ============ */
+.artes-grade{list-style:none; margin:16px 0 0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 14px}
+.arte{min-width:0; display:flex; flex-direction:column; gap:8px}
+.arte canvas{
+  display:block; width:100%; height:auto; aspect-ratio:4 / 5; background:var(--muro);
+  box-shadow:3px 5px 0 rgba(0,0,0,.42); transform:rotate(var(--r,0deg));
+}
+.arte.torta-a{--r:-.7deg}
+.arte.torta-b{--r:.6deg; margin-top:6px}
+.arte-rotulo{margin:6px 0 0; font:400 clamp(17px,2.4vw,22px)/1 var(--fonte-display); letter-spacing:.015em; text-transform:uppercase}
+.arte .btn{width:100%; min-height:48px; padding:0 8px}
+.artes-status{min-height:1.4em; margin:12px 0 0; font:800 13px/1.35 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; color:var(--tinta-2)}
+.artes-status:empty{min-height:0; margin:0}
+@media (min-width:860px){
+  .artes-grade{grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 18px}
+}
 
 /* ============ etiqueta de rodapé ============ */
 .leiaute-pe{max-width:1060px; margin:0 auto; padding:0 var(--gut) 70px}

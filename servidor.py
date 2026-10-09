@@ -151,6 +151,31 @@ def feitos_de(cd: str):
             "fonte": feitos.get("fonte"), "periodo": feitos.get("periodo")}
 
 
+# ---------------------------------------------------------------- social
+def social_de(cd: str):
+    """Bolsa Família, BPC, população 60+ e ocupados até 1 salário mínimo da cidade (dados_api/social.json), ou None sem dados."""
+    social = _json_vivo("social.json")
+    if not social:
+        return None
+    m = social.get("municipio", {}).get(cd)
+    if not m:
+        return None
+    ref, fontes = social.get("ref", {}), social.get("fontes", {})
+    out = {}
+    if "bf" in m:
+        out["bf"] = {**m["bf"], "ref": ref.get("bolsa_familia")}
+    if "bpc" in m:
+        out["bpc"] = {**m["bpc"], "ref": ref.get("bpc")}
+    if "pop_60" in m:
+        out["pop_60"] = m["pop_60"]
+    if "trab_1sm" in m:
+        out["trab_1sm"] = m["trab_1sm"]
+    if not out:
+        return None
+    out["fontes"] = fontes
+    return out
+
+
 # ---------------------------------------------------------------- dados por UF
 def _monta_uf(bruto):
     por_mun, por_g = defaultdict(list), {}
@@ -229,6 +254,7 @@ def montar_cidade(cd, d, nome_reserva=None):
     nome, uf = nome_cidade(cd, nome_reserva)
     return {"cd": cd, "nome": nome, "uf": uf, "unidade": mun.get("unidade") or "bairro",
             **base, "feitos": feitos_de(cd),
+            "social": social_de(cd),
             "tem_mapa": mapa_de(cd) is not None}
 
 

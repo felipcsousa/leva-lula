@@ -1,0 +1,244 @@
+<template>
+  <style>
+    @font-face {
+      font-family: 'Anton';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url("assets/fonts/captured-1Ptgg87LROyAm3Kz-C8CSKlv.woff2") format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'Archivo';
+      font-style: normal;
+      font-weight: 900;
+      font-stretch: 100%;
+      font-display: swap;
+      src: url("assets/fonts/captured-k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2") format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: 'Anton', sans-serif;
+      color: #EDE4D0;
+    }
+    #root .clip { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+
+    /* ---------- muro (ground) ---------- */
+    .\30 4-dado-oficial-wall {
+      background-color: #413C36;
+      background-image:
+        radial-gradient(ellipse 120% 70% at 50% 8%, rgba(237,228,208,0.07), rgba(237,228,208,0) 60%),
+        radial-gradient(ellipse 100% 60% at 50% 100%, rgba(26,21,18,0.35), rgba(26,21,18,0) 70%),
+        linear-gradient(95deg, rgba(26,21,18,0) 0%, rgba(26,21,18,0.10) 32%, rgba(26,21,18,0) 33%, rgba(237,228,208,0.03) 66%, rgba(26,21,18,0) 67%);
+    }
+    .\30 4-dado-oficial-grain {
+      opacity: 0.55;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='540' height='960'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0.55 -0.12'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+      background-size: 1080px 1920px;
+    }
+
+    /* ---------- palco ---------- */
+    .\30 4-dado-oficial-shake { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .\30 4-dado-oficial-drift { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 50% 40%; }
+
+    /* ---------- contadores ---------- */
+    .\30 4-dado-oficial-numwrap {
+      position: absolute;
+      left: 70px;
+      width: 940px;
+      white-space: nowrap;
+    }
+    .\30 4-dado-oficial-num {
+      display: inline-block;
+      font-family: 'Anton', sans-serif;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      line-height: 0.98;
+      letter-spacing: 0.01em;
+      transform-origin: 0% 60%;
+    }
+    #\30 4-dado-oficial-w1 { top: 300px; }
+    #\30 4-dado-oficial-w1 .\30 4-dado-oficial-num { font-size: 340px; color: #EDE4D0; }
+    #\30 4-dado-oficial-w2 { top: 770px; }
+    #\30 4-dado-oficial-w2 .\30 4-dado-oficial-num { font-size: 356px; color: #C1121F; -webkit-text-stroke: 16px #EDE4D0; paint-order: stroke fill; }
+
+    /* ---------- etiquetas de papel ---------- */
+    .\30 4-dado-oficial-tag {
+      position: absolute;
+      padding: 16px 34px 12px;
+      background: #EDE4D0;
+      color: #1A1512;
+      font-family: 'Anton', sans-serif;
+      font-size: 66px;
+      line-height: 1;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      clip-path: polygon(0% 6%, 7% 0%, 31% 4%, 58% 0%, 83% 3%, 100% 0%, 99% 38%, 100% 71%, 97% 100%, 70% 95%, 44% 100%, 19% 96%, 2% 100%, 0% 62%);
+      background-image:
+        linear-gradient(180deg, rgba(26,21,18,0.00) 0%, rgba(26,21,18,0.10) 100%),
+        radial-gradient(circle at 12% 30%, rgba(26,21,18,0.10) 0 6px, transparent 7px),
+        radial-gradient(circle at 78% 70%, rgba(26,21,18,0.08) 0 9px, transparent 10px);
+    }
+    .\30 4-dado-oficial-tag::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0; height: 7px;
+      background: #C1121F;
+    }
+    #\30 4-dado-oficial-t1 { left: 560px; top: 640px; }
+    #\30 4-dado-oficial-t2 { left: 70px; top: 1118px; }
+
+    /* ---------- carimbo ---------- */
+    .\30 4-dado-oficial-stamp {
+      position: absolute;
+      left: 250px;
+      top: 1185px;
+      width: 770px;
+      height: 320px;
+      box-sizing: border-box;
+      background: #EDE4D0;
+      border: 10px solid #C1121F;
+      color: #C1121F;
+      text-align: center;
+    }
+    .\30 4-dado-oficial-stamp-inner {
+      position: absolute;
+      left: 12px; top: 12px; right: 12px; bottom: 12px;
+      border: 4px solid #C1121F;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .\30 4-dado-oficial-stamp-l1 {
+      font-family: 'Anton', sans-serif;
+      font-size: 108px;
+      line-height: 0.95;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+    .\30 4-dado-oficial-stamp-rule {
+      width: 560px;
+      height: 6px;
+      background: #C1121F;
+    }
+    .\30 4-dado-oficial-stamp-l2 {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 900;
+      font-size: 58px;
+      line-height: 1;
+      letter-spacing: 8px;
+      white-space: nowrap;
+    }
+    /* tinta falhada: manchas na cor do papel por cima do carimbo */
+    .\30 4-dado-oficial-stamp-wear {
+      position: absolute;
+      left: 0; top: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='770' height='320'><filter id='w' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.045 0.12' numOctaves='3' seed='23'/><feColorMatrix values='0 0 0 0 0.929  0 0 0 0 0.894  0 0 0 0 0.816  0 0 0 -12 3.7'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");
+      background-size: 100% 100%;
+    }
+  </style>
+
+  <div id="root" data-composition-id="04-dado-oficial" data-start="0" data-duration="3.5" data-width="1080" data-height="1920">
+
+    <div class="clip 04-dado-oficial-wall" data-start="0" data-duration="3.5" data-track-index="0"></div>
+    <div class="clip 04-dado-oficial-grain" data-start="0" data-duration="3.5" data-track-index="1"></div>
+
+    <div class="clip" data-start="0" data-duration="3.5" data-track-index="2">
+      <div class="04-dado-oficial-shake" id="04-dado-oficial-shake">
+        <div class="04-dado-oficial-drift" id="04-dado-oficial-drift">
+
+          <div class="04-dado-oficial-numwrap" id="04-dado-oficial-w1">
+            <span class="04-dado-oficial-num" id="04-dado-oficial-n1">0</span>
+          </div>
+          <div class="04-dado-oficial-tag" id="04-dado-oficial-t1">Cidades</div>
+
+          <div class="04-dado-oficial-numwrap" id="04-dado-oficial-w2">
+            <span class="04-dado-oficial-num" id="04-dado-oficial-n2">0</span>
+          </div>
+          <div class="04-dado-oficial-tag" id="04-dado-oficial-t2">Grupos de bairro</div>
+
+          <div class="04-dado-oficial-stamp" id="04-dado-oficial-stamp">
+            <div class="04-dado-oficial-stamp-inner">
+              <div class="04-dado-oficial-stamp-l1">SÓ DADO OFICIAL</div>
+              <div class="04-dado-oficial-stamp-rule"></div>
+              <div class="04-dado-oficial-stamp-l2">TSE + IBGE</div>
+            </div>
+            <div class="04-dado-oficial-stamp-wear"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      var $ = function (id) { return document.getElementById("04-dado-oficial-" + id); };
+      var fmt = function (v) {
+        return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      };
+
+      // rotações estáticas via GSAP (sem transform CSS)
+      gsap.set($("w1"), { rotation: -3, transformOrigin: "0% 60%" });
+      gsap.set($("w2"), { rotation: -4, transformOrigin: "0% 60%" });
+      gsap.set($("t1"), { transformOrigin: "50% 50%" });
+      gsap.set($("t2"), { transformOrigin: "50% 50%" });
+      gsap.set($("stamp"), { transformOrigin: "50% 50%" });
+
+      // deriva lenta sob tudo (vida na tela parada, sem saída)
+      tl.fromTo($("drift"), { scale: 1 }, { scale: 1.025, duration: 3.5, ease: "none" }, 0);
+
+      // ---- Cena 1 (0.0–1.3s): 5.570 conta e cresce ----
+      var s1 = { v: 0 };
+      var C1 = 1.1;
+      tl.to(s1, {
+        v: 5570, duration: C1, ease: "power3.out",
+        onUpdate: function () { $("n1").textContent = fmt(s1.v); }
+      }, 0);
+      tl.fromTo($("n1"), { scale: 0.5 }, { scale: 1, duration: C1, ease: "power3.out" }, 0);
+      // etiqueta CIDADES cola ao travar
+      tl.fromTo($("t1"),
+        { scale: 1.45, opacity: 0, rotation: 7 },
+        { scale: 1, opacity: 1, rotation: 2, duration: 0.2, ease: "power4.out" }, 1.1);
+
+      // ---- Cena 2 (1.3–2.5s): 19.192 conta (vermelho, um pouco maior) ----
+      var s2 = { v: 0 };
+      var C2 = 1.0;
+      tl.fromTo($("w2"), { opacity: 0 }, { opacity: 1, duration: 0.04, ease: "none" }, 1.3);
+      tl.to(s2, {
+        v: 19192, duration: C2, ease: "power3.out",
+        onUpdate: function () { $("n2").textContent = fmt(s2.v); }
+      }, 1.3);
+      tl.fromTo($("n2"), { scale: 0.5 }, { scale: 1, duration: C2, ease: "power3.out" }, 1.3);
+      // etiqueta GRUPOS DE BAIRRO cola ao travar
+      tl.fromTo($("t2"),
+        { scale: 1.45, opacity: 0, rotation: -7 },
+        { scale: 1, opacity: 1, rotation: -2, duration: 0.2, ease: "power4.out" }, 2.3);
+
+      // ---- Cena 3 (2.5–3.5s): carimbo bate seco e segura ----
+      tl.fromTo($("stamp"),
+        { scale: 1.7, opacity: 0, rotation: -6 },
+        { scale: 1, opacity: 1, rotation: -6, duration: 0.14, ease: "power4.out" }, 2.5);
+      // impacto: o muro treme uma vez, seco
+      tl.fromTo($("shake"), { y: 0 }, { y: 10, duration: 0.05, ease: "power2.out" }, 2.54);
+      tl.to($("shake"), { y: 0, duration: 0.14, ease: "power3.out" }, 2.59);
+
+      window.__timelines["04-dado-oficial"] = tl;
+    })();
+  </script>
+</template>

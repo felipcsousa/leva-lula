@@ -146,8 +146,8 @@ const FUNCAO_CIDADAO = {
   "URBANISMO": "obra e cidade", "HABITACAO": "moradia", "SEGURANCA PUBLICA": "segurança",
   "DESPORTO E LAZER": "esporte e lazer", "CULTURA": "cultura", "CIENCIA E TECNOLOGIA": "ciência e tecnologia",
 };
-const semAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
-const nomeFuncao = (f) => FUNCAO_CIDADAO[semAcento(f)] || String(f).toLowerCase();
+export const semAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+export const nomeFuncao = (f) => FUNCAO_CIDADAO[semAcento(f)] || String(f).toLowerCase();
 
 const ehDoPT = (a) => a.startsWith("Emendas de autoria do PT");
 

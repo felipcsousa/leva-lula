@@ -121,3 +121,14 @@ Requer `data/malha_setores/{UF}/` (extraída pelo `pipeline_brasil.py`) e `dados
 ./.venv/bin/python mapa_bairros.py MG SP -j 2 # só algumas UFs
 ./.venv/bin/python mapa_bairros.py --indice   # só o índice de cidades
 ```
+
+## Dados sociais por município
+
+`social_municipio.py` grava `dados_api/social.json` (Bolsa Família, BPC e população de 60+ por município), que a API expõe em `cidade.social`.
+
+```bash
+./.venv/bin/python social_municipio.py            # baixa (brutos em data/social/) e gera o JSON
+./.venv/bin/python social_municipio.py --offline  # reprocessa só a partir do cache
+```
+
+Fontes: MDS · SAGI/MiSocial (mês mais recente com dados, escolhido separadamente para Bolsa Família e BPC) e IBGE · SIDRA, Censo 2022, tabela 9514.

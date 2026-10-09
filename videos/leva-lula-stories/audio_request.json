@@ -1,0 +1,48 @@
+{
+  "lines": [
+    {
+      "id": "01",
+      "sfx": [
+        "impact-soft",
+        "impact-soft",
+        "impact-heavy"
+      ]
+    },
+    {
+      "id": "02",
+      "sfx": [
+        "impact-soft",
+        "tick",
+        "tick",
+        "tick",
+        "impact-heavy"
+      ]
+    },
+    {
+      "id": "03",
+      "sfx": [
+        "impact-soft",
+        "impact-soft",
+        "impact-heavy"
+      ]
+    },
+    {
+      "id": "04",
+      "sfx": [
+        "riser",
+        "impact-heavy"
+      ]
+    },
+    {
+      "id": "05",
+      "sfx": [
+        "impact-heavy",
+        "impact-soft",
+        "impact-soft"
+      ]
+    }
+  ],
+  "bgm": {
+    "mode": "none"
+  }
+}

@@ -16,6 +16,7 @@ requirements-analise.txt
 analise_bairro.py
 pipeline_brasil.py
 obras_federais.py
+social_municipio.py
 argumentos_llm.py
 enriquecer_emendas_pt.py
 portal_transparencia.py

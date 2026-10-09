@@ -8,6 +8,8 @@ import { htmlRoteiro, ligarRoteiro } from "./roteiro.js";
 import { htmlLista, htmlListaCorpo, htmlFeitos, abaInicial, textoZapCidade, textoZapUniao } from "./cidade.js";
 import { htmlMapa, htmlMapaCorpo, montarMapa } from "./mapa.js";
 import { track } from "./rastro.js";
+import { htmlArtes, montarArtes, soltarArtes, compartilharArte, avisarArte } from "./arte.js";
+import { temasDaCidade } from "./artes-textos.js";
 import { podeAnimar, revelar, animarLinhas, pintarAba, disparar, rolarAoTopo } from "./movimento.js";
 import { esc, caminhoBairro, caminhoCidade, nomeBairro, lider } from "./formato.js";
 
@@ -36,7 +38,7 @@ function htmlResultado(e) {
   const esq = oque + roteiro;
   // no desktop, "O que fazer" e "Como puxar a conversa" empilham numa coluna e o mapa fica ao lado
   const miolo = esq && mapa ? `<div class="duo com-mapa"><div class="duo-col">${esq}</div>${mapa}</div>` : esq + mapa;
-  return htmlManchete(e) + miolo + htmlLista(e) + htmlFeitos(e);
+  return htmlManchete(e) + miolo + htmlLista(e) + htmlFeitos(e) + htmlArtes(e);
 }
 
 function htmlCarregando(msg) {
@@ -66,6 +68,8 @@ function atualizarTitulo() {
 function entrarResultado() {
   const novo = !document.body.classList.contains("com-resultado");
   document.body.classList.add("com-resultado");
+  const crit = $("#criterioD");
+  if (novo && crit) crit.open = false; // com resultado na tela, "Por que esses bairros primeiro" fica recolhido
   fecharBusca();
   busca.limpar();
   limparNavegando();
@@ -79,8 +83,10 @@ function limparNavegando() {
 
 function mostrar() {
   entrarResultado();
+  soltarArtes(); // desliga o desenho das miniaturas da tela anterior
   raiz.innerHTML = htmlResultado(estado);
   revelar(raiz);
+  montarArtes(raiz, estado.cidade); // miniaturas só são desenhadas quando a seção chega perto da tela
   atualizarTitulo();
   const h = $("#titulo");
   if (h) h.focus({ preventScroll: true });
@@ -90,6 +96,7 @@ function mostrar() {
 
 function mostrarCarregando(msg) {
   entrarResultado();
+  soltarArtes();
   raiz.innerHTML = htmlCarregando(msg);
   revelar(raiz);
   document.title = "Carregando… · Leva Lula";
@@ -98,6 +105,7 @@ function mostrarCarregando(msg) {
 
 function mostrarErro(msg, opcoes) {
   entrarResultado();
+  soltarArtes();
   raiz.innerHTML = htmlErro(msg, opcoes);
   revelar(raiz);
   document.title = "Erro · Leva Lula";
@@ -110,6 +118,9 @@ function irParaHome() {
   raiz.innerHTML = "";
   limparNavegando();
   document.body.classList.remove("com-resultado", "busca-aberta");
+  const crit = $("#criterioD");
+  if (crit) crit.open = true; // na home o critério volta aberto
+  soltarArtes();
   atualizarTitulo();
   window.scrollTo({ top: 0, behavior: "auto" });
   busca.limpar();
@@ -350,6 +361,14 @@ function mandarNoZap(tipo) {
   window.open("https://wa.me/?text=" + encodeURIComponent(texto + "\n" + urlAbsoluta(caminho)), "_blank", "noopener");
 }
 
+/* "Mandar essa arte": o PNG já está em cache desde que a miniatura foi desenhada */
+function mandarArte(id) {
+  const c = estado.cidade;
+  const tema = c && temasDaCidade(c).find((t) => t.id === id);
+  if (!tema) return;
+  compartilharArte(tema, c, { avisar: (msg) => avisarArte(raiz, msg) });
+}
+
 function trocarCorpoLista(focoSeletor, { entrada = false } = {}) {
   const alvo = $("#alvosCorpo");
   if (!alvo) return;
@@ -389,6 +408,9 @@ document.addEventListener("click", (ev) => {
 
   const zap = t.closest("[data-zap]");
   if (zap) { disparar(zap, "bateu", 200); mandarNoZap(zap.dataset.zap); return; }
+
+  const arte = t.closest("[data-arte]");
+  if (arte) { disparar(arte, "bateu", 200); mandarArte(arte.dataset.arte); return; }
 
   const aba = t.closest("[data-aba]");
   if (aba && estado.cidade) {

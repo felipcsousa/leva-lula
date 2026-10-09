@@ -1,0 +1,32 @@
+[span] Leva
+[span] Lula
+[button] Nova consulta
+[span] 1º turno · 2026
+[span] censo 2022
+[span] mapa por bairro · sem dado inventado
+[span] só dado oficial
+[span] lula × flávio · 2026
+[span] cada bairro conta
+[span] Leva
+[span] Lula
+[p] Em qual bairro Lula ainda vira?
+[span] Digite um CEP e veja a disputa aí.
+[label] CEP
+[button] Ver meu bairro
+[p] Não sabe o CEP?
+[button] Procurar pela cidade
+[label] Cidade
+[small] (mín. 3 letras)
+[p] ou comece por uma cidade:
+[a] São Paulo
+[a] Rio de Janeiro
+[a] Belo Horizonte
+[a] Salvador
+[a] Fortaleza
+[b] Como ler este muro:
+[p] os percentuais são sobre votos válidos (sem branco e nulo), no 1º turno de 2026;
+  a tendência compara com 2022 — uma comparação entre primeiros turnos com candidatos diferentes do outro lado e um eleitorado que mudou: ela indica onde vale retomar a conversa, não quantas pessoas mudaram de voto (os votos “perdidos” são uma estimativa: o percentual de 2022 aplicado aos válidos de 2026). “Faixa de renda” compara os bairros da própria cidade em três grupos pela renda média do responsável (Censo 2022, IBGE).
+  Abstenção é quem estava apto e não compareceu. No mapa, cada mancha é um grupo de locais de votação agrupados por bairro, com contornos
+  simplificados a partir dos setores do Censo; áreas sem local de votação aparecem sem dado. E a ressalva honesta: quem vota na escola do bairro mora perto,
+  mas não é exatamente o morador de cada rua — use como bússola de ação, não como retrato casa a casa.
+  Fontes: TSE (resultados por seção e eleitorado por local) e IBGE (setores censitários e rendimento, Censo 2022). Consulta de CEP: ViaCEP.

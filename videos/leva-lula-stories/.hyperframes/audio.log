@@ -1,0 +1,7 @@
+· no SCRIPT.md — silent film (BGM only)
+  bgm: assets/bgm/track.mp3 (retrieve "batucada de rua crua e acelerada, percussão brasileira, energia de mobilização, sem vocal")
+✓ audio engine → /Users/felipesousa/Projetos/eleicoes-por-bairro/videos/leva-lula-stories/audio_engine_meta.json
+  heygen: yes  ·  ran: tts,bgm
+  voices: 0  ·  bgm: heygen  ·  sfx: 0
+  total voice duration: 0s
+✓ audio generate: 0 voice + 1 bgm → /Users/felipesousa/Projetos/eleicoes-por-bairro/videos/leva-lula-stories/audio_meta.json

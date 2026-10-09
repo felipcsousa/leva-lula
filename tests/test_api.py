@@ -390,3 +390,23 @@ def test_feitos_expoe_investimentos_estruturados(client):
     assert all(isinstance(v, (int, float)) for v in inv["top_funcoes"].values())
     assert f["periodo"]  # texto do período, ex.: "2022–2026"
     assert f["fonte"]
+
+
+@pytest.mark.skipif(not (servidor.DADOS / "social.json").exists(), reason="sem dados_api/social.json")
+def test_municipio_traz_social(client):
+    s = client.get(f"/api/municipio/{UBERLANDIA}").json()["cidade"]["social"]
+    assert s["bf"]["familias"] > 0 and s["bf"]["ref"] and s["bf"]["valor"] > 0
+    assert set(s["bpc"]) == {"total", "idosos", "pcd", "valor", "ref"}
+    assert s["pop_60"] > 0 and set(s["fontes"]) == {"bolsa_familia", "bpc", "pop_60", "trab_1sm"}
+    assert 0 < s["trab_1sm"]["ate_1sm"] <= s["trab_1sm"]["ocupados"]
+
+
+def test_social_sem_arquivo_ou_sem_cidade(monkeypatch, tmp_path):
+    monkeypatch.setattr(servidor, "DADOS", tmp_path)
+    assert servidor.social_de(UBERLANDIA) is None  # sem social.json
+    sociais = {"ref": {"bolsa_familia": "2026-09", "bpc": "2026-08"}, "fontes": {"pop_60": "x"},
+               "municipio": {UBERLANDIA: {"pop_60": 5}, "3100104": {}}}
+    (tmp_path / "social.json").write_text(json.dumps(sociais), encoding="utf-8")
+    os.utime(tmp_path / "social.json", ns=(1, 9 * 10**18))
+    assert servidor.social_de(UBERLANDIA) == {"pop_60": 5, "fontes": {"pop_60": "x"}}  # só o que existe
+    assert servidor.social_de("3100104") is None and servidor.social_de("1") is None

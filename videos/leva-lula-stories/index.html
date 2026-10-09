@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #413C36;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="20"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="el-01-pergunta"
+        class="scene"
+        data-composition-id="01-pergunta"
+        data-composition-src="compositions/frames/01-pergunta.html"
+        data-start="0"
+        data-duration="3.5"
+        data-track-index="0"
+      ></div>
+
+      <div
+        id="el-02-resposta-cep"
+        class="scene"
+        data-composition-id="02-resposta-cep"
+        data-composition-src="compositions/frames/02-resposta-cep.html"
+        data-start="3.5"
+        data-duration="3.5"
+        data-track-index="1"
+      ></div>
+
+      <div
+        id="el-03-o-que-recebe"
+        class="scene"
+        data-composition-id="03-o-que-recebe"
+        data-composition-src="compositions/frames/03-o-que-recebe.html"
+        data-start="6.5"
+        data-duration="5"
+        data-track-index="0"
+      ></div>
+
+      <div
+        id="el-04-dado-oficial"
+        class="scene"
+        data-composition-id="04-dado-oficial"
+        data-composition-src="compositions/frames/04-dado-oficial.html"
+        data-start="11.5"
+        data-duration="3.5"
+        data-track-index="1"
+      ></div>
+
+      <div
+        id="el-05-convite"
+        class="scene"
+        data-composition-id="05-convite"
+        data-composition-src="compositions/frames/05-convite.html"
+        data-start="15"
+        data-duration="5"
+        data-track-index="0"
+      ></div>
+
+      <!-- BGM -->
+      <audio
+        id="el-bgm"
+        src="assets/bgm/track.mp3"
+        data-start="0"
+        data-duration="20"
+        data-track-index="11"
+        data-volume="0.8"
+      ></audio>
+
+      <!-- SFX -->
+      <audio
+        id="el-sfx-0"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="0"
+        data-duration="2.758"
+        data-track-index="20"
+        data-volume="0.3"
+      ></audio>
+      <audio
+        id="el-sfx-1"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="0.9"
+        data-duration="2.758"
+        data-track-index="21"
+        data-volume="0.3"
+      ></audio>
+      <audio
+        id="el-sfx-2"
+        src="assets/sfx/impact-heavy.mp3"
+        data-start="1.9"
+        data-duration="5.387"
+        data-track-index="22"
+        data-volume="0.4"
+      ></audio>
+      <audio
+        id="el-sfx-3"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="3.5"
+        data-duration="2.758"
+        data-track-index="23"
+        data-volume="0.3"
+      ></audio>
+      <audio
+        id="el-sfx-4"
+        src="assets/sfx/tick.mp3"
+        data-start="4.5"
+        data-duration="1.3"
+        data-track-index="24"
+        data-volume="0.25"
+      ></audio>
+      <audio
+        id="el-sfx-5"
+        src="assets/sfx/impact-heavy.mp3"
+        data-start="5.8"
+        data-duration="5.387"
+        data-track-index="25"
+        data-volume="0.35"
+      ></audio>
+      <audio
+        id="el-sfx-6"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="6.6"
+        data-duration="2.758"
+        data-track-index="26"
+        data-volume="0.3"
+      ></audio>
+      <audio
+        id="el-sfx-7"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="7.9"
+        data-duration="2.758"
+        data-track-index="27"
+        data-volume="0.3"
+      ></audio>
+      <audio
+        id="el-sfx-8"
+        src="assets/sfx/impact-heavy.mp3"
+        data-start="9.4"
+        data-duration="5.387"
+        data-track-index="28"
+        data-volume="0.4"
+      ></audio>
+      <audio
+        id="el-sfx-9"
+        src="assets/sfx/impact-heavy.mp3"
+        data-start="14"
+        data-duration="5.387"
+        data-track-index="29"
+        data-volume="0.45"
+      ></audio>
+      <audio
+        id="el-sfx-10"
+        src="assets/sfx/impact-heavy.mp3"
+        data-start="15"
+        data-duration="5.387"
+        data-track-index="30"
+        data-volume="0.4"
+      ></audio>
+      <audio
+        id="el-sfx-11"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="16.2"
+        data-duration="2.758"
+        data-track-index="31"
+        data-volume="0.3"
+      ></audio>
+      <audio
+        id="el-sfx-12"
+        src="assets/sfx/impact-soft.mp3"
+        data-start="17.4"
+        data-duration="2.758"
+        data-track-index="32"
+        data-volume="0.3"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+      // ── frame transitions (injected by transitions.mjs) ──
+      (function () { var tl = window.__timelines["main"];
+        tl.to("#el-02-resposta-cep", { y: -1920, duration: 0.5, ease: "power3.inOut" }, 6.5);
+        tl.fromTo("#el-03-o-que-recebe", { y: 1920, opacity: 1 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.inOut" }, 6.5);
+        tl.to({}, { duration: 20 }, 0); // full-span anchor — main.duration() == composition total (Studio master duration)
+      })();
+    </script>
+  </body>
+</html>
