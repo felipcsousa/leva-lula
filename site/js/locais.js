@@ -53,7 +53,7 @@ export function htmlLocais(e) {
   const itens = locais.map((l, i) => htmlLocal(l, c, i)).join("");
   const resto = locais.length - POR_VEZ_LOCAIS;
   return `
-  <section class="cartaz locais rasgo-baixo torto-a" id="locais" data-indice="Locais" aria-labelledby="locaisT">
+  <section class="cartaz locais rasgo-baixo torto-a" id="locais" aria-labelledby="locaisT">
     <h2 id="locaisT" tabindex="-1">Por onde começar</h2>
     <p class="sub">Locais de votação de ${esc(nomeBairro(b))}, de onde tem mais voto pra buscar para onde tem menos. “Até” é o teto: quem faltou, anulou, votou em branco ou em outro nome.</p>
     <ol class="locais-lista">${itens}</ol>

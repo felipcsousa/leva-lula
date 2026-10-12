@@ -153,6 +153,36 @@ def test_paginas_compartilhaveis(client):
     assert client.head("/c/abc").status_code == 404
 
 
+def test_paginas_das_vistas(client, monkeypatch):
+    prefixos = {"agir": "O que fazer em ", "lambes": "Lambe-lambe pra colar em ", "bairros": "Mapa e bairros: "}
+    for aba, prefixo in prefixos.items():
+        r = client.get(f"/b/{UBERLANDIA}/{CENTRO}/{aba}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), aba
+        assert f"<title>{prefixo}Centro, Uberl" in r.text, aba
+        assert f'property="og:title" content="{prefixo}Centro, Uberl' in r.text, aba
+        r = client.get(f"/c/{UBERLANDIA}/{aba}")
+        assert r.status_code == 200 and f"<title>{prefixo}Uberl" in r.text, aba
+        assert client.head(f"/c/{UBERLANDIA}/{aba}").status_code == 200
+        assert client.head(f"/b/{UBERLANDIA}/{CENTRO}/{aba}").status_code == 200
+    # og:url acompanha o caminho da vista (o index não traz og:url; aqui entra um para o servidor reescrever)
+    base = servidor._index_html()
+    com_url = base.replace('<meta property="og:locale"',
+                           '<meta property="og:url" content="https://velho.example/">\n<meta property="og:locale"')
+    monkeypatch.setattr(servidor, "_index_html", lambda: com_url)
+    monkeypatch.setenv("PUBLIC_URL", "https://publico.example")
+    assert f'og:url" content="https://publico.example/c/{UBERLANDIA}/lambes"' in client.get(f"/c/{UBERLANDIA}/lambes").text
+    # o placar segue sem prefixo
+    assert "<title>Centro, Uberl" in client.get(f"/b/{UBERLANDIA}/{CENTRO}").text
+    # aba desconhecida, bairro/cidade malformados: 404
+    for url in (f"/b/{UBERLANDIA}/{CENTRO}/placar", f"/b/{UBERLANDIA}/{CENTRO}/xyz", f"/c/{UBERLANDIA}/placar",
+                f"/c/{UBERLANDIA}/xyz", "/c/abc/agir", "/b/abc/123/agir", f"/b/{UBERLANDIA}/a%20b/agir"):
+        assert client.get(url).status_code == 404, url
+    # lugar sem dado: devolve o index puro (o front mostra o "não encontrei")
+    for url in (f"/b/{UBERLANDIA}/NAOEXISTE/agir", "/c/9999999/lambes"):
+        r = client.get(url)
+        assert r.status_code == 200 and r.text == com_url, url
+
+
 def test_metas_absolutas(client, monkeypatch):
     monkeypatch.delenv("PUBLIC_URL", raising=False)
     doc = servidor._index_html()

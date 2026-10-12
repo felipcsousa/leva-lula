@@ -69,7 +69,7 @@ export function htmlOrigem(e) {
       `<i class="orig-barra" aria-hidden="true"><i style="width:${w}%"></i></i></button></li>`;
   }).join("");
   return `
-  <section class="cartaz origem rasgo-baixo torto-b" id="origem" data-indice="Voto a buscar" aria-labelledby="origemT">
+  <section class="cartaz origem rasgo-baixo torto-b" id="origem" aria-labelledby="origemT">
     <h2 id="origemT" tabindex="-1">De onde pode vir o voto</h2>
     <p class="orig-frase">${fraseOrigem(b, o)}</p>
     <ul class="orig-linhas">${itens}</ul>

@@ -656,18 +656,28 @@ def _pct_int(x):
     return "—" if x is None else f"{math.floor(x + 0.5)}%"
 
 
-def _titulo(local, p_lula, p_flavio):
-    return f"{local} — Lula {_pct_int(p_lula)} × {dg.CANDIDATO} {_pct_int(p_flavio)} | Leva Lula"
+# vistas (abas) das páginas /b e /c: sufixo da URL -> prefixo do título; sem sufixo é o placar
+PREFIXO_ABA = {"agir": "O que fazer em ", "lambes": "Lambe-lambe pra colar em ", "bairros": "Mapa e bairros: "}
+
+
+def _titulo(local, p_lula, p_flavio, aba=None):
+    return f"{PREFIXO_ABA.get(aba, '')}{local} — Lula {_pct_int(p_lula)} × {dg.CANDIDATO} {_pct_int(p_flavio)} | Leva Lula"
 
 
 def _plural(n, singular, plural):
     return f"{n} {singular if n == 1 else plural}"
 
 
-@app.api_route("/b/{cd}/{g}", methods=["GET", "HEAD"], response_class=HTMLResponse)
-def pagina_bairro(cd: str, g: str, request: Request):
+def _exige_aba(aba):
+    if aba is not None and aba not in PREFIXO_ABA:
+        raise HTTPException(404, "Página não encontrada.")
+
+
+def _resposta_bairro(cd, g, request, aba=None):
+    """Página do bairro (placar ou uma das vistas): index.html com as metas do bairro; sem dado, o index puro."""
     if not (RE_CD.match(cd) and RE_G.match(g)):
         raise HTTPException(404, "Página não encontrada.")
+    _exige_aba(aba)
     try:
         d = _dados_ou_none(cd)
         b = d["por_g"].get((cd, g)) if d else None
@@ -678,16 +688,17 @@ def pagina_bairro(cd: str, g: str, request: Request):
             desc = (f"{diag['rotulo']}: {local}. Lula {dg.pct(b.get('p_lula'))} × {dg.CANDIDATO} "
                     f"{dg.pct(b.get('p_flavio'))}; abstenção de {dg.pct(b.get('p_abst'))} "
                     f"({dg.fmt(b.get('abst'))} eleitores em casa). Veja o diagnóstico e o que fazer.")
-            return _pagina_com_meta(request, _titulo(local, b.get("p_lula"), b.get("p_flavio")), desc)
+            return _pagina_com_meta(request, _titulo(local, b.get("p_lula"), b.get("p_flavio"), aba), desc)
     except Exception:
         log.exception("falha ao montar meta de /b/%s/%s", cd, g)
     return HTMLResponse(_index_html())
 
 
-@app.api_route("/c/{cd}", methods=["GET", "HEAD"], response_class=HTMLResponse)
-def pagina_cidade(cd: str, request: Request):
+def _resposta_cidade(cd, request, aba=None):
+    """Página da cidade (placar ou uma das vistas): index.html com as metas da cidade; sem dado, o index puro."""
     if not RE_CD.match(cd):
         raise HTTPException(404, "Página não encontrada.")
+    _exige_aba(aba)
     try:
         d = _dados_ou_none(cd)
         mun = d["municipio"].get(cd) if d else None
@@ -705,10 +716,30 @@ def pagina_cidade(cd: str, request: Request):
                 partes.append(_plural(len(al["urna"]), "bairro", "bairros") + " pra levar à urna")
             if partes:
                 desc += " " + " e ".join(partes) + "."
-            return _pagina_com_meta(request, _titulo(local, mun.get("p_lula"), mun.get("p_flavio")), desc)
+            return _pagina_com_meta(request, _titulo(local, mun.get("p_lula"), mun.get("p_flavio"), aba), desc)
     except Exception:
         log.exception("falha ao montar meta de /c/%s", cd)
     return HTMLResponse(_index_html())
+
+
+@app.api_route("/b/{cd}/{g}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_bairro(cd: str, g: str, request: Request):
+    return _resposta_bairro(cd, g, request)
+
+
+@app.api_route("/b/{cd}/{g}/{aba}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_bairro_aba(cd: str, g: str, aba: str, request: Request):
+    return _resposta_bairro(cd, g, request, aba)
+
+
+@app.api_route("/c/{cd}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_cidade(cd: str, request: Request):
+    return _resposta_cidade(cd, request)
+
+
+@app.api_route("/c/{cd}/{aba}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_cidade_aba(cd: str, aba: str, request: Request):
+    return _resposta_cidade(cd, request, aba)
 
 
 @app.api_route("/simulador", methods=["GET", "HEAD"], response_class=HTMLResponse)

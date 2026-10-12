@@ -33,6 +33,8 @@ const ABAS = [
   ["todos", "Todos"],
 ];
 
+export const CHAVES_ABAS = ABAS.map(([k]) => k);
+
 const DICA = {
   virar: `Bairros populares onde ${B} ganhou e Lula pode passar à frente — do mais fácil ao mais difícil.`,
   urna: "Bairros do Lula com abstenção acima da média — quem faltou aqui provavelmente vota nele.",
@@ -130,7 +132,7 @@ function htmlNotaUnidade(c) {
 export function htmlLista(e) {
   const c = e.cidade, r = c.resumo;
   return `
-  <section class="cartaz alvos rasgo-baixo torto-a" id="cartaz-bairros" data-indice="Bairros" aria-labelledby="alvosT">
+  <section class="cartaz alvos rasgo-baixo torto-a" id="cartaz-bairros" aria-labelledby="alvosT">
     <h2 id="alvosT" tabindex="-1">Onde Lula vira a cidade</h2>
     <div class="placar-bloco menor">${htmlPlacar(r, { pequeno: true })}</div>
     <p class="aviso-mun">Cidade inteira: Lula <b>${pct(r.p_lula)}</b> × ${B} <b>${pct(r.p_flavio)}</b>${r.p_abst != null ? ` · abstenção ${pct(r.p_abst)} (${plural(r.abst, "eleitor", "eleitores")} em casa)` : ""}</p>
@@ -182,7 +184,7 @@ export function htmlSocial(e) {
   const caixas = itens.map((i, n) =>
     `<div class="n${itens.length % 2 && n === itens.length - 1 ? " largo" : ""}"><div class="v">${i.v}</div><div class="l">${esc(i.l)}</div><span class="ficha">Fonte: ${esc(i.f)}</span></div>`).join("");
   return `
-  <section class="cartaz social rasgo-baixo torto-b" id="cartaz-social" data-indice="Quem mora" aria-labelledby="socialT">
+  <section class="cartaz social rasgo-baixo torto-b" id="cartaz-social" aria-labelledby="socialT">
     <h2 id="socialT" tabindex="-1">Quem mora aqui</h2>
     <p class="sub">Números da cidade inteira (${esc(c.nome)}), não de um bairro só.</p>
     <div class="numeros meia-tom">${caixas}</div>
@@ -231,7 +233,7 @@ export function htmlFeitos(e) {
   ].join("");
 
   return `
-  <section class="cartaz feitos rasgo-topo rasgo-baixo torto-b" id="cartaz-governo" data-indice="Governo" aria-labelledby="feitosT">
+  <section class="cartaz feitos rasgo-topo rasgo-baixo torto-b" id="cartaz-governo" aria-labelledby="feitosT">
     <h2 id="feitosT" tabindex="-1">O governo Lula na sua cidade</h2>
     <p class="sub">O que o governo federal mandou pra cá — números oficiais do Tesouro Nacional.</p>
     <div class="numeros meia-tom">${numeros}</div>

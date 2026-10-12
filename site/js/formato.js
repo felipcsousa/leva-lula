@@ -47,8 +47,10 @@ export function fmtMi(v) {
 
 export const plural = (n, um, varios) => (n === 1 ? `1 ${um}` : `${fmt(n)} ${varios}`);
 
-export const caminhoBairro = (cd, g) => `/b/${encodeURIComponent(cd)}/${encodeURIComponent(g)}`;
-export const caminhoCidade = (cd) => `/c/${encodeURIComponent(cd)}`;
+/* `vista` é o sufixo da aba (agir, lambes, bairros); o placar, que é o padrão, não leva sufixo */
+const sufixo = (vista) => (vista && vista !== "placar" ? `/${vista}` : "");
+export const caminhoBairro = (cd, g, vista) => `/b/${encodeURIComponent(cd)}/${encodeURIComponent(g)}${sufixo(vista)}`;
+export const caminhoCidade = (cd, vista) => `/c/${encodeURIComponent(cd)}${sufixo(vista)}`;
 /* a URL do simulador guarda só o escopo (cidade ou estado), nunca o cenário */
 export const caminhoSimulador = ({ cd, uf } = {}) => "/simulador" + (cd ? `?c=${encodeURIComponent(cd)}` : uf ? `?uf=${encodeURIComponent(uf)}` : "");
 

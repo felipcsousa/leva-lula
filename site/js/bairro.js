@@ -1,7 +1,7 @@
 /* Telas do bairro: cartaz-manchete (placar), "O que fazer aqui" (checklist) e o placar compartilhado com a cidade.
    A ordem dos cartazes (com "De onde pode vir o voto", "Por onde começar" e "Regras do jogo") é de main.js.
    Funções puras: estado -> string HTML. */
-import { B, esc, fmt, pct, plural, lider, nomeBairro, caminhoCidade, fichaTse, semTags, TIPO_ROTULO } from "./formato.js";
+import { B, esc, fmt, pct, plural, lider, nomeBairro, caminhoBairro, caminhoCidade, fichaTse, semTags, TIPO_ROTULO } from "./formato.js";
 import { linhasOrigem } from "./origem.js";
 
 const parte = (x) => Math.max(0, Math.min(100, Number(x) || 0));
@@ -117,7 +117,7 @@ export function htmlManchete(e) {
   const aviso = e.aviso ? `<p class="aviso" role="note">${esc(e.aviso)}</p>` : "";
 
   return `
-  <section class="cartaz manchete rasgo-topo torto-a" id="cartaz-placar" data-indice="Placar" aria-labelledby="titulo">
+  <section class="cartaz manchete rasgo-topo torto-a" id="cartaz-placar" aria-labelledby="titulo">
     <div class="topo-linha"><p class="lugar">${lugar}</p>${carimbo}</div>
     <h1 class="bairro-nome" id="titulo" tabindex="-1">${esc(nome)}</h1>
     ${aviso}
@@ -125,7 +125,7 @@ export function htmlManchete(e) {
     <p class="frase-chave">${frase}</p>
     ${htmlFatos(sujeito, !!b)}
     <div class="botoes">
-      ${oque ? `<a class="btn" href="#oque" data-ancora="oque">O que fazer aqui</a>` : ""}
+      ${oque ? `<a class="btn" href="${esc(caminhoBairro(c.cd, b.g, "agir"))}" data-nav>O que fazer aqui</a>` : ""}
       <button type="button" class="btn tinta" data-zap="${b ? "bairro" : "cidade"}">Mandar no zap</button>
     </div>
     ${b ? htmlTendencia(b) : ""}
@@ -153,7 +153,7 @@ export function htmlOQueFazer(e) {
   }).join("");
   const todas = d.acoes.every((_, i) => lerFeito(`ll:${cd}:${b.g}:${i}`));
   return `
-  <section class="cartaz oque rasgo-baixo torto-b" id="oque" data-indice="O que fazer" aria-labelledby="oqueT">
+  <section class="cartaz oque rasgo-baixo torto-b" id="oque" aria-labelledby="oqueT">
     <h2 id="oqueT" tabindex="-1">O que fazer aqui</h2>
     ${d.texto ? `<p class="texto-diag">${esc(d.texto)}</p>` : ""}
     <ul class="acoes">${itens}</ul>

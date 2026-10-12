@@ -1,5 +1,5 @@
 /* LEVA LULA — lambe-lambe. Tokens no topo; o resto organizado por componente.
-   Mobile-first (360–430px); um breakpoint principal em 760px. */
+   Mobile-first (360–430px). Breakpoints: 760px (grades de conteúdo) e 1024px (navegação vira trilho lateral). */
 
 /* ============ tokens ============ */
 :root{
@@ -14,8 +14,10 @@
   --sombra:0 2px 6px rgba(0,0,0,.45), 0 12px 34px rgba(0,0,0,.28);
   --fonte-display:"Anton","Arial Narrow",sans-serif;
   --fonte-corpo:"Archivo","Helvetica Neue",sans-serif;
-  --gut:clamp(12px,3vw,28px);
+  --gut:max(clamp(12px,3vw,28px), env(safe-area-inset-left), env(safe-area-inset-right));
   --rot-a:-.3deg; --rot-b:.3deg;
+  --barra:calc(63px + env(safe-area-inset-bottom)); /* altura da barra de abas fixa no rodapé (celular e tablet) */
+  --trilho:232px;                                   /* largura do trilho lateral (desktop) */
 }
 @media (min-width:760px){:root{--rot-a:-.7deg; --rot-b:.6deg}}
 
@@ -30,8 +32,9 @@ html{
     radial-gradient(860px 560px at 82% 88%, rgba(0,0,0,.36), transparent 62%),
     radial-gradient(560px 300px at 55% 40%, rgba(120,100,82,.10), transparent 70%),
     linear-gradient(160deg, #45403a 0%, var(--muro) 45%, #2e2a25 100%);
-  scroll-padding-top:68px;
+  scroll-padding-top:64px; /* topo de uma linha (<=56px); no desktop o trilho não cobre nada (ver >=1024px) */
 }
+html:has(body.com-vistas){scroll-padding-bottom:var(--barra)}
 body{
   margin:0; color:var(--tinta); background:transparent;
   font-family:var(--fonte-corpo); font-size:16px; line-height:1.5;
@@ -96,23 +99,25 @@ b{font-weight:800}
 .botoes .btn{flex:1 1 130px}
 .botoes .btn:first-child:not(:only-child){flex-grow:1.2}
 
-/* ============ faixa compacta (com resultado na tela) ============ */
-/* faixa + índice de seções andam juntos no topo: um bloco só gruda, assim o índice nunca depende da altura da faixa */
+/* ============ navegação (com resultado na tela) ============
+   Um DOM só. Celular/tablet: topo de uma linha (marca | trilha | Buscar) e as abas numa barra fixa no rodapé.
+   Desktop (>=1024px): o .topo vira um trilho lateral com marca, contexto, abas e "Nova consulta". */
 .topo{position:sticky; top:0; z-index:40}
 .faixa{
   display:none; position:relative; z-index:2;
-  align-items:center; justify-content:space-between; gap:12px;
+  align-items:center; gap:10px;
   min-height:52px; padding:4px var(--gut);
   background:var(--papel); border-bottom:3px solid var(--tinta); box-shadow:0 3px 0 rgba(0,0,0,.35);
 }
 body.com-resultado .faixa{display:flex}
 .faixa-carga{display:none; position:absolute; left:0; right:0; bottom:-3px; height:3px; background:var(--verm); overflow:hidden}
 body.navegando .faixa-carga{display:block}
-.faixa-marca{font:400 26px/1 var(--fonte-display); text-transform:uppercase; letter-spacing:-.01em; text-decoration:none; color:var(--tinta); display:inline-flex; align-items:center; min-height:44px}
+.faixa-marca{flex:none; font:400 24px/1 var(--fonte-display); text-transform:uppercase; letter-spacing:-.01em; text-decoration:none; color:var(--tinta); display:inline-flex; align-items:center; min-height:44px}
 .faixa-marca .lula{color:var(--verm); margin-left:.25em}
-.faixa-btn{min-height:44px; padding:0 14px; font:900 13px/1 var(--fonte-corpo); text-transform:uppercase; letter-spacing:.04em; color:var(--papel); background:var(--tinta); border:none; cursor:pointer}
+.faixa-btn{flex:none; margin-left:auto; min-height:44px; padding:0 14px; font:900 13px/1 var(--fonte-corpo); text-transform:uppercase; letter-spacing:.04em; color:var(--papel); background:var(--tinta); border:none; cursor:pointer}
 .faixa-btn[aria-expanded="true"]{background:var(--verm)}
-.faixa-acoes{display:flex; align-items:center; gap:8px}
+.rot-longo{display:none}
+.faixa-acoes{display:flex; align-items:center; gap:8px; flex:none; margin-left:auto}
 /* "Compartilhar": os dois textos ocupam a mesma célula, então o botão não muda de largura quando avisa "Link copiado" */
 .faixa-comp{display:inline-grid; place-items:center; color:var(--tinta); background:transparent; box-shadow:inset 0 0 0 3px var(--tinta)}
 .faixa-comp > span{grid-area:1 / 1}
@@ -122,24 +127,35 @@ body.navegando .faixa-carga{display:block}
 /* no celular estreito o rótulo encurta para a faixa caber em 360px */
 @media (max-width:420px){ .faixa-btn{padding:0 10px; font-size:12px; letter-spacing:.02em; white-space:nowrap} .faixa-acoes{gap:6px} .c-longo{display:none} .c-curto{display:inline} }
 
-/* índice de seções: uma linha de etiquetas que rola de lado (sem barra); a seção à vista fica em tinta cheia, como a aba aberta */
-.indice{
-  display:flex; gap:6px; padding:4px var(--gut); overflow-x:auto; overscroll-behavior-x:contain;
-  scrollbar-width:none; -webkit-overflow-scrolling:touch;
-  background:var(--papel-2); border-bottom:3px solid var(--tinta); box-shadow:0 3px 0 rgba(0,0,0,.35);
+/* trilha (celular): "Cidade/UF" no nível da cidade, "‹ Cidade" (link) no bairro; trunca com reticências, nunca quebra */
+.contexto{flex:1 1 0; min-width:0}
+.ctx-cidade{display:block; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:800 13px/44px var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; color:var(--tinta-2); text-decoration:none}
+a.ctx-cidade{color:var(--tinta)}
+a.ctx-cidade:hover{color:var(--verm)}
+.ctx-uf, .ctx-nome, .ctx-placar{display:none}
+.ctx-placar b.lula{color:var(--verm)}
+
+/* abas: barra fixa no rodapé, em tinta cheia para não se confundir com o papel do conteúdo; quatro passos numerados,
+   o atual em vermelho */
+.vistas{
+  position:fixed; left:0; right:0; bottom:0; z-index:45; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--tinta); border-top:3px solid var(--papel); box-shadow:0 -4px 0 rgba(0,0,0,.45);
 }
-.indice[hidden]{display:none}
-.indice::-webkit-scrollbar{display:none}
-.indice a{
-  flex:none; display:inline-flex; align-items:center; min-height:44px; padding:0 14px;
-  font:900 13px/1 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; text-decoration:none; white-space:nowrap;
-  color:var(--tinta); background:var(--papel-3); border:2px solid var(--tinta);
+.vistas a{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-height:60px; padding:4px 2px;
+  font:900 12.5px/1 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; text-decoration:none; text-align:center;
+  color:var(--papel); background:var(--tinta);
 }
-.indice a:hover{color:var(--papel); background:var(--verm); border-color:var(--verm)}
-.indice a[aria-current="true"]{color:var(--papel); background:var(--tinta)}
-.topo:has(.indice:not([hidden])) .faixa{box-shadow:none}
-/* o título de cada seção (e o critério) para abaixo de faixa + índice quando se pula para ele */
-[data-indice], #criterio{scroll-margin-top:56px}
+.v-n{font:400 17px/1 var(--fonte-display); letter-spacing:0; opacity:.7}
+.vistas a + a{border-left:1px solid rgba(237,228,208,.28)}
+.vistas a:hover{background:var(--verm)}
+.vistas a[aria-current="page"]{color:var(--papel); background:var(--verm)}
+.vistas a[aria-current="page"] .v-n{opacity:1}
+body.com-vistas{padding-bottom:var(--barra)}
+/* o critério do ranking (cartaz estático) só aparece na home e na vista dos bairros */
+body.com-resultado:not([data-vista="bairros"]) .criterio{display:none}
+#criterio{scroll-margin-top:64px}
 
 /* ============ capa e papelzinho de busca ============ */
 .paredao{position:relative; padding-top:clamp(6px,1.6vw,14px)}
@@ -236,10 +252,6 @@ body.com-resultado .camada-velha, body.com-resultado .capa-cartaz{display:none}
 body.com-resultado .busca{margin:14px auto 20px}
 #resultado:not(:empty){margin-top:clamp(14px,3vw,26px)}
 body.busca-aberta #resultado:not(:empty){margin-top:0}
-body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria a página para longe dela */
-/* divisor "daqui para baixo é a cidade toda": etiqueta de papel sobre o muro escuro com um fio que corre até o fim */
-.divisor-cidade{display:flex; align-items:center; gap:12px; margin:0; font:400 clamp(15px,2.2vw,19px)/1.2 var(--fonte-display); letter-spacing:.07em; text-transform:uppercase; color:var(--papel)}
-.divisor-cidade::after{content:""; flex:1; min-width:24px; border-top:3px solid var(--papel); opacity:.45}
 /* erro de uma navegação que manteve o resultado antigo na tela: etiqueta no topo, com "Tentar de novo" */
 .aviso-nav{display:flex; flex-wrap:wrap; align-items:center; gap:14px 18px}
 .aviso-nav .etiqueta-erro{min-width:0; overflow-wrap:anywhere}
@@ -524,13 +536,14 @@ body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria
 .lambe-botoes{display:flex; flex-direction:column; gap:10px; min-width:0}
 .lambe-botoes .btn{width:100%; min-height:48px; padding:6px 8px}
 /* aviso de "imagem salva / toque de novo": gruda no pé da tela enquanto a seção estiver à vista, senão quem toca num lambe do meio da lista não vê */
-.lambes-status{position:sticky; bottom:12px; z-index:3; width:fit-content; max-width:100%; margin:12px 0 0; padding:10px 14px; font:800 13px/1.35 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; color:var(--papel); background:var(--tinta); box-shadow:3px 4px 0 var(--verm)}
+.lambes-status{position:sticky; bottom:calc(var(--barra) + 12px); z-index:3; width:fit-content; max-width:100%; margin:12px 0 0; padding:10px 14px; font:800 13px/1.35 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase; color:var(--papel); background:var(--tinta); box-shadow:3px 4px 0 var(--verm)}
 /* vazio: some só da vista — com display:none o leitor de tela pode não anunciar o próximo aviso */
 .lambes-status:empty{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); box-shadow:none}
 @media (min-width:860px){
-  .lambes-grade{grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 18px}
+  .lambes-grade{grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px 18px}
   .lambe{grid-template-columns:minmax(0,1fr); align-items:stretch}
 }
+@media (min-width:1240px){ .lambes-grade{grid-template-columns:repeat(4,minmax(0,1fr))} }
 
 /* ---------- bairro: de onde vem o voto, locais, regras ---------- */
 .orig-frase{margin:.5em 0 14px; max-width:56ch; font:800 clamp(16px,2.4vw,19px)/1.4 var(--fonte-corpo)}
@@ -582,13 +595,84 @@ body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria
 }
 .etiqueta b{text-transform:uppercase; letter-spacing:.05em}
 
-/* ============ layout largo (760px) ============ */
-.duo{display:grid; gap:clamp(22px,4vw,38px)}
-.duo > .cartaz{margin-top:0}
-.duo-col{display:grid; gap:clamp(22px,4vw,38px); min-width:0; align-content:start}
+/* ============ vistas: tira de contexto, próximos passos e grades ============ */
+/* tira que abre as vistas que não são o placar: é o h1 (nome do lugar + placar resumido) */
+.tira{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 16px; margin-bottom:0; padding:16px clamp(16px,3.4vw,34px) 18px; font:400 clamp(26px,7vw,40px)/1 var(--fonte-display); letter-spacing:-.01em; text-transform:uppercase}
+.tira:first-child{margin-top:0}
+.tira-lugar{flex:0 0 100%; font:800 12.5px/1.25 var(--fonte-corpo); letter-spacing:.06em; color:var(--tinta-2)}
+.tira-lugar a{color:inherit; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:2px; display:inline-block; padding:10px 0; margin:-10px 0}
+.tira-lugar a:hover{color:var(--verm)}
+.tira-nome{min-width:0; overflow-wrap:anywhere}
+.tira-placar{font:800 14px/1.2 var(--fonte-corpo); letter-spacing:0; text-transform:none; color:var(--tinta-2); white-space:nowrap}
+.tira-placar b{font-weight:900; color:var(--tinta)}
+.tira-placar b.lula{color:var(--verm)}
+
+/* próximos passos (fim do placar) e plano da cidade: links grandes, no estilo dos botões */
+.proximos h2, .plano h2, .sem-conteudo h2{font-size:clamp(26px,5vw,38px)}
+.prox-lista{list-style:none; margin:14px 0 0; padding:0; display:grid; gap:12px}
+.proximo{display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-height:68px; padding:10px 16px; text-align:left}
+.proximo b{font:400 22px/1.05 var(--fonte-display); letter-spacing:.02em; overflow-wrap:anywhere}
+.proximo small{font:700 12px/1.3 var(--fonte-corpo); letter-spacing:.01em; text-transform:none; opacity:.92}
+.plano .texto-diag{margin-bottom:0}
+
+.agir-grade, .bairros-grade{display:grid; gap:clamp(22px,4vw,38px)}
+.agir-grade > *, .bairros-grade > *{min-width:0}
+/* coluna do "agir" no bairro: o que fazer, locais e regras empilhados ao lado do roteiro */
+.agir-col{display:grid; gap:clamp(22px,4vw,38px); align-content:start}
+.agir-col > .cartaz{margin-top:0}
+
 @media (min-width:760px){
-  .duo.com-mapa{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:start}
+  .prox-lista{grid-template-columns:repeat(3,minmax(0,1fr))}
   .numeros{grid-template-columns:repeat(2,1fr)}
+}
+
+/* ============ desktop (>=1024px): o topo vira trilho lateral ============ */
+@media (min-width:1024px){
+  :root{--barra:0px}
+  html:has(body.com-vistas){scroll-padding-top:20px} /* sem trilho (simulador) o topo de uma linha continua cobrindo 52px */
+  #criterio{scroll-margin-top:20px}
+  /* o trilho já diz onde a pessoa está: a tira fica só para leitor de tela e foco (continua sendo o h1 da vista) */
+  .tira{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; filter:none}
+  .tira a{visibility:hidden} /* o link da cidade já está no trilho */
+  body.com-vistas{padding-left:var(--trilho)}
+  body.com-vistas .muro, body.com-vistas .leiaute-pe{max-width:1180px}
+  body.com-vistas .topo{
+    position:fixed; top:0; left:0; bottom:0; width:var(--trilho); display:flex; flex-direction:column; gap:20px;
+    padding:22px 14px 20px; overflow-y:auto; background:var(--papel); border-right:3px solid var(--tinta); box-shadow:3px 0 0 rgba(0,0,0,.35);
+  }
+  body.com-vistas .faixa{display:contents}
+  body.com-vistas .faixa-carga{top:0; bottom:auto; height:4px}
+  body.com-vistas .faixa-marca{order:1; align-self:flex-start; font-size:38px}
+  .contexto{order:2; flex:none}
+  .vistas{order:3; position:static; display:flex; flex-direction:column; gap:8px; padding:0; background:none; border:0; box-shadow:none}
+  .vistas a{justify-content:flex-start; min-height:46px; padding:0 14px; font-size:14px; border:2px solid var(--tinta)}
+  .vistas a + a{border-left:2px solid var(--tinta)}
+  .vistas a{flex-direction:row; color:var(--tinta); background:var(--papel-3)}
+  .vistas a:hover{color:var(--papel); background:var(--verm)}
+  .vistas a[aria-current="page"]{color:var(--papel); background:var(--tinta)}
+  .v-n, .proximos.fim{display:none}
+  /* "Compartilhar" e "Nova consulta" empilhados, largura total, abaixo das abas */
+  body.com-vistas .faixa-acoes{order:4; flex-direction:column; align-items:stretch; gap:10px; margin-left:0; width:100%}
+  body.com-vistas .faixa-btn{margin-left:0; width:100%; min-height:48px}
+  .rot-curto{display:none}
+  .rot-longo{display:inline}
+  .ctx-cidade{overflow:visible; white-space:normal; line-height:1.3; font-size:12.5px}
+  a.ctx-cidade{display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:2px}
+  .ctx-uf{display:inline}
+  .ctx-nome{display:block; margin:0 0 8px; font:400 34px/.95 var(--fonte-display); letter-spacing:-.01em; text-transform:uppercase; overflow-wrap:anywhere}
+  .ctx-placar{display:block; margin:0; font:800 14px/1.35 var(--fonte-corpo); color:var(--tinta-2)}
+  .ctx-placar b{color:var(--tinta)}
+  .ctx-placar b.lula{color:var(--verm)}
+  .contexto[data-nivel="cidade"] .ctx-cidade{margin:0 0 8px; font:400 34px/.95 var(--fonte-display); letter-spacing:-.01em; color:var(--tinta); overflow-wrap:anywhere}
+  .agir-grade{grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch}
+  .bairros-grade.com-mapa{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:start}
+  .bairros-grade.com-mapa > .mapa{position:sticky; top:20px}
+  .bairros-grade .mapa-quadro{width:min(100%, calc(62vh * var(--ar)))}
+}
+
+@media print{
+  .topo, .vistas{display:none!important}
+  body.com-resultado, body.com-vistas{padding:0}
 }
 
 /* ============ movimento ============

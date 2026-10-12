@@ -3,13 +3,13 @@
 <!--
 LEVA LULA — direção visual: LAMBE-LAMBE (ver DESIGN.md). A página é um muro de cartazes colados:
 cada consulta cola o cartaz do bairro por cima do anterior. Esta é só a casca; o CSS está em /estilo.css
-e o app em /js/ (módulos ES, sem build). O servidor devolve este mesmo arquivo em "/", "/b/{cd}/{g}", "/c/{cd}" e
-"/simulador" e reescreve as tags de título, description, og:title e og:description — por isso essas quatro ficam
+e o app em /js/ (módulos ES, sem build). O servidor devolve este mesmo arquivo em "/", "/b/{cd}/{g}[/{vista}]",
+"/c/{cd}[/{vista}]" e "/simulador" e reescreve as tags de título, description, og:title e og:description — por isso essas quatro ficam
 uma por linha e todos os assets usam caminho absoluto.
 -->
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Leva Lula — qual bairro ainda vira?</title>
 <meta name="description" content="Digite seu CEP e descubra como foi Lula × Flávio Bolsonaro no seu bairro, a renda local e o que fazer. Dados oficiais TSE + IBGE.">
 <meta property="og:title" content="Leva Lula — qual bairro ainda vira?">
@@ -43,17 +43,20 @@ uma por linha e todos os assets usam caminho absoluto.
 </script>
 </head>
 <body>
+<!-- Navegação: um DOM só, restilizado por CSS. Celular/tablet: topo de uma linha (marca, trilha, busca) + abas numa barra
+     fixa no rodapé. Desktop (>=1024px): .topo vira o trilho lateral (marca, contexto, abas, busca). Sem resultado, nada disso aparece. -->
 <div class="topo">
 <header class="faixa">
   <a class="faixa-marca" href="/" data-nav aria-label="Leva Lula — voltar à busca"><span>Leva</span> <span class="lula">Lula</span></a>
+  <div class="contexto" id="contexto" hidden></div>
   <div class="faixa-acoes">
     <button type="button" class="faixa-btn faixa-comp" id="btnCompartilhar"><span class="c-rot"><span class="c-longo">Compartilhar</span><span class="c-curto">Mandar</span></span><span class="so-leitor"> esta tela</span><span class="c-aviso" aria-hidden="true"><span class="c-longo">Link copiado</span><span class="c-curto">Copiado</span></span></button>
-    <button type="button" class="faixa-btn" id="btnNova" aria-expanded="false" aria-controls="busca">Nova consulta</button>
+    <button type="button" class="faixa-btn" id="btnNova" aria-expanded="false" aria-controls="busca"><span class="rot-curto">Buscar</span><span class="rot-longo">Nova consulta</span></button>
   </div>
   <span class="so-leitor" id="avisoLink" role="status" aria-live="polite"></span>
   <span class="faixa-carga" aria-hidden="true"></span>
 </header>
-<nav class="indice" id="indice" aria-label="Seções desta página" hidden></nav>
+<nav class="vistas" id="vistas" aria-label="Vistas deste lugar" hidden></nav>
 </div>
 
 <main class="muro">

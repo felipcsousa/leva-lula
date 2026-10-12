@@ -419,6 +419,21 @@ const descricao = (item) => {
 
 const resumo = (item) => { const t = textoPlano(item); return t.length > 56 ? t.slice(0, 55).trim() + "…" : t; };
 
+/* o local vem da URL (?local=): valor que não é um grupo desta tela é ignorado e a escolha anterior segue valendo;
+   no voltar/avançar (`repor`), a entrada sem ?local= é a do local padrão */
+export function escolherLocal(e, id, repor = false) {
+  if (!id && repor) local = null;
+  if (!id || !e.cidade) return;
+  if (lambesDaTela(e.cidade, e.bairro).some((g) => g.id === id)) local = id;
+}
+
+/* local à vista e local padrão (o primeiro grupo da tela), para a URL só carregar ?local= quando houver escolha */
+export function estadoLocal(e) {
+  const grupos = e.cidade ? lambesDaTela(e.cidade, e.bairro) : [];
+  if (!grupos.length) return null;
+  return { atual: grupos.some((g) => g.id === local) ? local : grupos[0].id, padrao: grupos[0].id };
+}
+
 export function htmlLambes(e) {
   const c = e.cidade;
   const grupos = lambesDaTela(c, e.bairro);
@@ -446,7 +461,7 @@ export function htmlLambes(e) {
         </ul>
       </div>`).join("");
   return `
-  <section class="cartaz lambes rasgo-topo rasgo-baixo torto-b" id="cartaz-lambes" data-indice="Lambes" aria-labelledby="lambesT">
+  <section class="cartaz lambes rasgo-topo rasgo-baixo torto-b" id="cartaz-lambes" aria-labelledby="lambesT">
     <h2 id="lambesT" tabindex="-1">Lambe-lambe pra colar e postar</h2>
     <p class="sub">Escolha onde vai colar. Uma frase por folha, com a fonte impressa. Imprima em A4 ou mande pro stories e pro zap.</p>
     <p class="lambes-aviso">${esc(AVISO)}</p>

@@ -33,7 +33,8 @@ Por isso:
   - `GET /api/bairro/{cd}/{g}` — `{bairro}` (com diagnóstico: tipo, texto, ações, votos p/ virar).
   - `GET /api/mapa/{cd}` — geometria SVG dos bairros (`dados_api/mapa/{UF}.json`); 404 se não houver.
   - `GET /b/{cd}/{g}` e `GET /c/{cd}` — o `index.html` com título/description/og reescritos
-    para compartilhamento (sem rate limit; cd/g inexistente devolve o index intacto).
+    para compartilhamento (sem rate limit; cd/g inexistente devolve o index intacto). Cada uma tem
+    as vistas `/agir`, `/lambes` e `/bairros` (outro sufixo = 404); o título ganha o prefixo da vista.
 - Rate limit em memória (120 req/min por IP; usa o 1º IP de `X-Forwarded-For`),
   sem docs/OpenAPI expostos. Erros inesperados viram `{"detail": "Erro interno."}`.
 - Nota honesta: contra um crawler paciente que varra os 5.570 códigos IBGE
@@ -51,8 +52,9 @@ site/
   index.html           # casca da página (identidade lambe-lambe); o servidor reescreve título/og
   estilo.css           # tokens em :root + todos os componentes
   js/                  # módulos ES, sem build
-    main.js            # estado, rotas (/, /b/{cd}/{g}, /c/{cd}), eventos
-    api.js  busca.js  bairro.js  cidade.js  mapa.js  formato.js  rastro.js  movimento.js  roteiro.js
+    main.js            # estado, rotas (/, /b/{cd}/{g}[/{vista}], /c/{cd}[/{vista}]), eventos
+    vistas.js          # as 4 vistas (placar, agir, lambes, bairros) e a navegação (abas + contexto)
+    api.js  busca.js  bairro.js  cidade.js  mapa.js  formato.js  rastro.js  movimento.js  roteiro.js  lambe.js
 dados_api/             # JSONs por UF gerados pelo pipeline (FORA da raiz web)
   {UF}.json  indice.json
 ```

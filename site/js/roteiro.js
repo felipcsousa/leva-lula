@@ -233,7 +233,7 @@ export function htmlRoteiro(e) {
   const fileira = ({ grupo, id, titulo }) => `<p class="rot-grupo" id="${id}">${titulo}</p>
     <div class="rot-temas" role="group" aria-labelledby="${id}">${ROTEIROS.filter((m) => m.grupo === grupo).map(botao).join("")}</div>`;
   return `
-  <section class="cartaz roteiro rasgo-topo torto-a" id="roteiro" data-indice="Conversa" aria-labelledby="roteiroT">
+  <section class="cartaz roteiro rasgo-topo torto-a" id="roteiro" aria-labelledby="roteiroT">
     <h2 id="roteiroT" tabindex="-1">Como puxar a conversa</h2>
     <p class="rot-fixa">${esc(FIXA)}</p>
     ${FILEIRAS.map(fileira).join("\n    ")}
@@ -270,7 +270,7 @@ function preencher(sec, item, e, nome) {
 /* Abre o roteiro `id` (perfil ou tema); só um fica aberto, vindo de qualquer grupo. `nome` é o candidato da linha clicada em
    "De onde pode vir o voto" (só conta no perfil "outro"). Sem `rolar`, o painel só sobe se ficou fora da vista (celular);
    com `rolar` (clique vindo de fora do cartão), sobe sempre e o foco vai ao botão do roteiro. Devolve false se não houver roteiro. */
-function abrirRoteiro(raiz, e, id, nome = "", { rolar = false } = {}) {
+export function abrirRoteiro(raiz, e, id, nome = "", { rolar = false } = {}) {
   const sec = raiz.querySelector("#roteiro");
   const item = achar(id);
   if (!sec || !item || !e || !e.bairro) return false;
