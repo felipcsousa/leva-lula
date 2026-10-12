@@ -10,7 +10,7 @@ export class ApiErro extends Error {
   }
 }
 
-async function pedir(url, { timeout = 25000, signal } = {}) {
+async function pedir(url, { timeout = 25000, signal, corpo } = {}) {
   const ctrl = new AbortController();
   let estourou = false;
   const timer = setTimeout(() => { estourou = true; ctrl.abort(); }, timeout);
@@ -20,7 +20,13 @@ async function pedir(url, { timeout = 25000, signal } = {}) {
     else signal.addEventListener("abort", repassa, { once: true });
   }
   try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+    const init = { signal: ctrl.signal, headers: { Accept: "application/json" } };
+    if (corpo !== undefined) {
+      init.method = "POST";
+      init.body = JSON.stringify(corpo);
+      init.headers["Content-Type"] = "application/json";
+    }
+    const r = await fetch(url, init);
     if (!r.ok) {
       let detail = "";
       try { const j = await r.json(); if (j && typeof j.detail === "string") detail = j.detail; } catch (e) { /* corpo vazio */ }
@@ -43,6 +49,9 @@ export const municipio = (cd, o) => pedir(`/api/municipio/${seg(cd)}`, o);
 export const bairro = (cd, g, o) => pedir(`/api/bairro/${seg(cd)}/${seg(g)}`, o);
 export const mapa = (cd, o) => pedir(`/api/mapa/${seg(cd)}`, { timeout: 40000, ...o });
 export const cidades = (q, o) => pedir(`/api/cidades?q=${seg(q)}`, o);
+export const totais = (o) => pedir("/api/totais", o);
+/* lat/lng já chegam arredondados (3 casas) e vão no corpo, não na URL: a posição não cai em log de acesso */
+export const perto = (lat, lng, o) => pedir("/api/perto", { ...o, corpo: { lat, lng } });
 
 /* mensagem humana para qualquer erro; `detail` do servidor tem prioridade */
 export function mensagemErro(e) {

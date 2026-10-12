@@ -1,17 +1,23 @@
 /* Leva Lula — front. Rotas, estado único e ligações.
    Os dados NÃO embarcam no front: toda consulta passa pela API (/api/*), que responde só o que foi pedido.
-   Rotas: "/" (home) · "/b/{cd}/{g}" (bairro) · "/c/{cd}" (cidade). O CEP nunca fica na URL. */
+   Rotas: "/" (home) · "/b/{cd}/{g}" (bairro) · "/c/{cd}" (cidade) · "/simulador" (opcional ?c={cd} ou ?uf={UF}). O CEP nunca fica na URL. */
 import * as api from "./api.js";
 import { iniciarBusca } from "./busca.js";
-import { htmlManchete, htmlOQueFazer, gravarFeito, textoZapBairro } from "./bairro.js";
-import { htmlRoteiro, ligarRoteiro } from "./roteiro.js";
-import { htmlLista, htmlListaCorpo, htmlFeitos, abaInicial, textoZapCidade, textoZapUniao } from "./cidade.js";
+import { htmlManchete, htmlOQueFazer, gravarFeito, textoZapBairro, textoZapMutirao } from "./bairro.js";
+import { htmlOrigem, textoZapOrigem } from "./origem.js";
+import { htmlLocais, ligarLocais, textoZapLocal } from "./locais.js";
+import { htmlRegras, textoZapRegras } from "./regras.js";
+import { htmlRoteiro, ligarRoteiro, textoDoPainel } from "./roteiro.js";
+import { htmlLista, htmlListaCorpo, htmlFeitos, htmlSocial, abaInicial, textoZapCidade, textoZapUniao, textoZapBairros } from "./cidade.js";
 import { htmlMapa, htmlMapaCorpo, montarMapa } from "./mapa.js";
 import { track } from "./rastro.js";
 import { htmlLambes, montarLambes, soltarLambes, acionarLambe } from "./lambe.js";
 import { podeAnimar, revelar, animarLinhas, pintarAba, disparar, rolarAoTopo } from "./movimento.js";
 import { montarIndice, limparIndice } from "./indice.js";
-import { esc, caminhoBairro, caminhoCidade, nomeBairro, lider } from "./formato.js";
+import { montarSimulador, soltarSimulador } from "./simulador.js";
+import { esc, caminhoBairro, caminhoCidade, caminhoSimulador, nomeBairro, lider } from "./formato.js";
+import { abrirZap, compartilharLink } from "./compartilhar.js";
+import { mostrarNovidades } from "./novidades.js";
 
 const $ = (s) => document.querySelector(s);
 const raiz = $("#resultado");
@@ -33,14 +39,14 @@ const estado = {
 function htmlResultado(e) {
   const c = e.cidade;
   const mapa = c.tem_mapa ? htmlMapa(e) : "";
-  const oque = e.bairro ? htmlOQueFazer(e) : "";
-  const roteiro = e.bairro ? htmlRoteiro(e) : "";
-  const esq = oque + roteiro;
-  // no desktop, "O que fazer" e "Como puxar a conversa" empilham numa coluna e o mapa fica ao lado
+  // no bairro, "De onde pode vir o voto" vem logo depois do placar
+  const origem = e.bairro ? htmlOrigem(e) : "";
+  const esq = e.bairro ? htmlOQueFazer(e) + htmlLocais(e) + htmlRegras() + htmlRoteiro(e) : "";
+  // no desktop, "O que fazer", os locais, as regras e "Como puxar a conversa" empilham numa coluna e o mapa fica ao lado
   const miolo = esq && mapa ? `<div class="duo com-mapa"><div class="duo-col">${esq}</div>${mapa}</div>` : esq + mapa;
   // no bairro, o que vem depois é da cidade inteira: o divisor deixa isso claro antes da lista
   const divisor = e.bairro ? `<p class="divisor-cidade">Na cidade toda · ${esc(c.nome)}</p>` : "";
-  return htmlManchete(e) + miolo + divisor + htmlLista(e) + htmlFeitos(e) + htmlLambes(e);
+  return htmlManchete(e) + origem + miolo + divisor + htmlLista(e) + htmlSocial(e) + htmlFeitos(e) + htmlLambes(e);
 }
 
 function htmlCarregando(msg) {
@@ -83,28 +89,56 @@ function limparNavegando() {
   raiz.removeAttribute("aria-busy");
 }
 
-/* `y` é a rolagem a restaurar (voltar/avançar no histórico); o padrão é o topo */
-function mostrar(y = 0) {
-  entrarResultado();
-  soltarLambes(); // desliga o desenho das miniaturas da tela anterior
-  raiz.innerHTML = htmlResultado(estado);
-  revelar(raiz);
-  montarLambes(raiz, estado); // miniaturas só são desenhadas quando a seção chega perto da tela
-  montarIndice(raiz);
-  atualizarTitulo();
+/* Toda tela nova entra por aqui: o que a anterior deixou ligado (o simulador, o desenho das miniaturas dos lambes e o
+   índice de seções) sai antes de o conteúdo ser trocado. */
+function trocarTela(html) {
+  soltarSimulador();
+  soltarLambes();
+  limparIndice();
+  raiz.innerHTML = html;
+}
+
+/* a tela já está montada: o foco vai ao título e a rolagem ao lugar `y` (a rolagem restaurada espera a altura final) */
+function assentar(y) {
   const h = $("#titulo");
   if (h) h.focus({ preventScroll: true });
   window.scrollTo({ top: y, behavior: "auto" });
   congelado = false;
   pendente = y > 0 ? y : null;
+}
+
+/* `y` é a rolagem a restaurar (voltar/avançar no histórico); o padrão é o topo */
+function mostrar(y = 0) {
+  entrarResultado();
+  trocarTela(htmlResultado(estado));
+  revelar(raiz);
+  montarLambes(raiz, estado); // miniaturas só são desenhadas quando a seção chega perto da tela
+  montarIndice(raiz);
+  atualizarTitulo();
+  assentar(y);
   if (estado.cidade.tem_mapa) garantirMapa(estado.cidade.cd);
+}
+
+/* /simulador: a conta não depende de resultado carregado; o simulador busca os totais por conta própria.
+   `registro` (voltar/avançar) devolve a rolagem e o cenário que a pessoa tinha montado. */
+function mostrarSimulador(r, registro = null) {
+  entrarResultado();
+  trocarTela("");
+  montarSimulador(raiz, { cd: r.cd, uf: r.uf }, {
+    restaurar: !!registro,
+    // trocar de escopo ou de cidade na própria tela só ajusta a URL (replace): o histórico não ganha uma entrada por clique
+    aoEscopo: (url) => { try { history.replaceState(history.state, "", url); } catch (e) { /* sem history: segue */ } },
+    // a conta muda a altura da página quando chega: o lugar restaurado é reposto, se a pessoa ainda não rolou
+    aoPronto: () => { if (pendente != null) { window.scrollTo({ top: pendente, behavior: "auto" }); pendente = null; } },
+  });
+  revelar(raiz);
+  document.title = "Simulador da virada · Leva Lula";
+  assentar(registro ? registro.y : 0);
 }
 
 function mostrarCarregando(msg) {
   entrarResultado();
-  soltarLambes();
-  limparIndice();
-  raiz.innerHTML = htmlCarregando(msg);
+  trocarTela(htmlCarregando(msg));
   revelar(raiz);
   document.title = "Carregando… · Leva Lula";
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -112,28 +146,36 @@ function mostrarCarregando(msg) {
 
 function mostrarErro(msg, opcoes) {
   entrarResultado();
-  soltarLambes();
-  limparIndice();
-  raiz.innerHTML = htmlErro(msg, opcoes);
+  trocarTela(htmlErro(msg, opcoes));
   revelar(raiz);
   document.title = "Erro · Leva Lula";
   const h = $("#titulo");
   if (h) h.focus({ preventScroll: true });
 }
 
+/* O recado das novidades abre sozinho só na home, depois de a tela pintar e sem segurá-la: se a pessoa já foi para um resultado
+   ou a busca deu erro, não abre. O link do rodapé reabre em qualquer tela. */
+function novidadesNaHome() {
+  requestAnimationFrame(() => setTimeout(() => {
+    // quem já começou a digitar o CEP não é interrompido
+    if (document.body.classList.contains("com-resultado") || raiz.firstElementChild || $("#status .etiqueta-erro") || $("#cep").value) return;
+    mostrarNovidades();
+  }, 400));
+}
+$("#btnNovidades").addEventListener("click", () => mostrarNovidades({ forcar: true }));
+
 function irParaHome() {
   Object.assign(estado, { cidade: null, bairro: null, sel: null, viaCep: false, aviso: "", expandido: false });
-  raiz.innerHTML = "";
+  trocarTela("");
   limparNavegando();
   document.body.classList.remove("com-resultado", "busca-aberta");
   const crit = $("#criterioD");
   if (crit) crit.open = true; // na home o critério volta aberto
-  soltarLambes();
-  limparIndice();
   atualizarTitulo();
   window.scrollTo({ top: 0, behavior: "auto" });
   busca.limpar();
   busca.focar();
+  novidadesNaHome();
 }
 
 /* ---------------- mapa em segundo plano ---------------- */
@@ -176,10 +218,16 @@ async function garantirMapa(cd) {
 /* ---------------- rotas ---------------- */
 function rotaDe(caminho) {
   try {
-    let m = caminho.match(/^\/b\/([^/]+)\/([^/]+)\/?$/);
+    const [path, busca = ""] = caminho.split("?");
+    let m = path.match(/^\/b\/([^/]+)\/([^/]+)\/?$/);
     if (m) return { tipo: "b", cd: decodeURIComponent(m[1]), g: decodeURIComponent(m[2]) };
-    m = caminho.match(/^\/c\/([^/]+)\/?$/);
+    m = path.match(/^\/c\/([^/]+)\/?$/);
     if (m) return { tipo: "c", cd: decodeURIComponent(m[1]) };
+    if (/^\/simulador\/?$/.test(path)) {
+      const p = new URLSearchParams(busca);
+      const cd = (p.get("c") || "").trim(), uf = (p.get("uf") || "").trim().toUpperCase();
+      return { tipo: "s", cd: /^\d{1,8}$/.test(cd) ? cd : "", uf: /^[A-Z]{2}$/.test(uf) ? uf : "" };
+    }
   } catch (e) { /* caminho malformado: cai na home */ }
   return { tipo: "home" };
 }
@@ -202,8 +250,10 @@ function soltarLugar() { congelado = false; pendente = null; }
 
 /* guarda onde a pessoa está na entrada atual; chamada no começo de toda navegação, antes de qualquer rolagem */
 function salvarPosicao() {
-  // "Nova consulta" já subiu ao topo (e salvou antes disso); com a busca aberta a rolagem atual não diz nada da tela
-  if (congelado || chaveAtual == null || !estado.cidade || document.body.classList.contains("busca-aberta")) return;
+  // na home (sem "com-resultado") não há lugar a guardar; "Nova consulta" já subiu ao topo (e salvou antes disso);
+  // com a busca aberta a rolagem atual não diz nada da tela
+  const naHome = !document.body.classList.contains("com-resultado");
+  if (congelado || chaveAtual == null || naHome || document.body.classList.contains("busca-aberta")) return;
   if (raiz.querySelector(".carregando, .erro")) return;
   posicoes.set(chaveAtual, { y: window.scrollY, aba: estado.aba, expandido: estado.expandido });
 }
@@ -244,13 +294,14 @@ function aplicar({ cidade, bairro = null, aviso = "", viaCep = false }) {
   if (cidadeMudou) { estado.expandido = false; estado.aba = abaInicial(cidade); }
 }
 
-/* carrega a rota /b/… ou /c/…; devolve o que mostrar e a URL canônica */
-async function carregarRota(r, signal) {
-  if (r.tipo === "c") {
-    const cidade = estado.cidade && estado.cidade.cd === r.cd
-      ? estado.cidade : (await api.municipio(r.cd, { signal })).cidade;
-    return { cidade, bairro: null, aviso: "", url: caminhoCidade(cidade.cd) };
-  }
+/* carregam a rota /c/… e a /b/…; devolvem o que mostrar e a URL canônica */
+async function carregarCidade(r, signal) {
+  const cidade = estado.cidade && estado.cidade.cd === r.cd
+    ? estado.cidade : (await api.municipio(r.cd, { signal })).cidade;
+  return { cidade, bairro: null, aviso: "", url: caminhoCidade(cidade.cd) };
+}
+
+async function carregarBairro(r, signal) {
   const jaTenho = estado.cidade && estado.cidade.cd === r.cd;
   const [rc, rb] = await Promise.allSettled([
     jaTenho ? Promise.resolve({ cidade: estado.cidade }) : api.municipio(r.cd, { signal }),
@@ -278,13 +329,23 @@ function avisarFalha(msg, tentar) {
     `${tentar ? `<button type="button" class="btn" data-retry>Tentar de novo</button>` : ""}</div>`);
 }
 
+/* As rotas. Sem `carregar`, a tela não espera dados e entra na hora: grava `url(r)` e se mostra (`mostrar(r, registro)`).
+   Com `carregar(r, signal)`, a tela vem da API; `espera` é o que o "carregando" diz. */
+const ROTAS = {
+  home: { url: () => "/", mostrar: irParaHome },
+  s: { url: caminhoSimulador, mostrar: mostrarSimulador },
+  b: { carregar: carregarBairro, espera: "Colando o cartaz do bairro…" },
+  c: { carregar: carregarCidade, espera: "Colando o mapeamento da cidade…" },
+};
+
 async function ir(caminho, { modo = "push", viaCep = false, registro = null } = {}) {
   const r = rotaDe(caminho);
+  const rota = ROTAS[r.tipo];
   salvarPosicao(); // antes de qualquer rolagem: a entrada que está saindo guarda o lugar dela
   const { id, signal } = novaNavegacao();
-  if (r.tipo === "home") {
-    gravarUrl("/", modo === "pop" ? "pop" : modo, false);
-    irParaHome();
+  if (!rota.carregar) {
+    gravarUrl(rota.url(r), modo, false);
+    rota.mostrar(r, registro);
     return;
   }
   // já há um resultado na tela: ele fica até o novo estar pronto (nada de tela em branco entre um e outro);
@@ -298,10 +359,10 @@ async function ir(caminho, { modo = "push", viaCep = false, registro = null } = 
     raiz.setAttribute("aria-busy", "true");
     if (!registro) { rolou = rolarAoTopo(); congelado = true; } // voltar/avançar a um lugar guardado: a página fica onde está até o destino chegar
   } else {
-    mostrarCarregando(r.tipo === "b" ? "Colando o cartaz do bairro…" : "Colando o mapeamento da cidade…");
+    mostrarCarregando(rota.espera);
   }
   try {
-    const d = await carregarRota(r, signal);
+    const d = await rota.carregar(r, signal);
     if (id !== nav) return;
     if (manter) { await rolou; if (id !== nav) return; }
     aplicar({ ...d, viaCep });
@@ -381,6 +442,7 @@ async function consultarCidade({ cd, nome, uf }, modo = "push") {
 const busca = iniciarBusca({
   aoCep: (cep8) => consultarCep(cep8),
   aoCidade: (c, modo) => consultarCidade(c, modo),
+  aoPerto: (d) => ir(caminhoBairro(d.cd, d.g), { modo: "push", viaCep: false }),
 });
 
 function fecharBusca() {
@@ -411,23 +473,59 @@ $("#btnNova").addEventListener("click", () => {
 /* ---------------- delegação de eventos ---------------- */
 function urlAbsoluta(caminho) { return location.origin + caminho; }
 
-function mandarNoZap(tipo) {
-  const c = estado.cidade;
-  if (!c) return;
-  let texto, caminho;
-  if (tipo === "bairro" && estado.bairro) {
-    texto = textoZapBairro(estado);
-    caminho = caminhoBairro(c.cd, estado.bairro.g);
-  } else if (tipo === "uniao") {
-    texto = textoZapUniao(c);
-    caminho = caminhoCidade(c.cd);
-  } else {
-    texto = textoZapCidade(c);
-    caminho = caminhoCidade(c.cd);
-  }
-  track("compartilhou_zap", { tipo, municipio: c.nome, uf: c.uf, bairro: estado.bairro ? nomeBairro(estado.bairro) : "" });
-  window.open("https://wa.me/?text=" + encodeURIComponent(texto + "\n" + urlAbsoluta(caminho)), "_blank", "noopener");
+const TEXTO_SITE = "Leva Lula: põe o CEP e vê como foi Lula × Flávio Bolsonaro no seu bairro, a renda, a abstenção e o que fazer aí. Dado oficial do TSE e do IBGE.\n\nBora usar:";
+
+/* Cada ponto de "mandar no zap" é uma entrada: (estado, botão) -> { texto, caminho } (o link da tela certa vai depois do texto).
+   Devolver vazio cancela o envio (faltou o dado daquela tela). As do bairro só valem com um bairro na tela. */
+const noBairro = (texto) => (e, el) => {
+  const t = e.bairro && texto(e, el);
+  return t ? { texto: t, caminho: caminhoBairro(e.cidade.cd, e.bairro.g) } : null;
+};
+const ZAP = {
+  bairro: noBairro(textoZapBairro),
+  origem: noBairro(textoZapOrigem),
+  mutirao: noBairro(textoZapMutirao),
+  local: noBairro((e, el) => textoZapLocal(e, el.dataset.local)),
+  roteiro: noBairro((e, el) => {
+    const t = textoDoPainel(el.closest("#roteiroPainel"), e);
+    return t && `${t}\n\nTem mais roteiros aqui:`;
+  }),
+  regras: noBairro(textoZapRegras),
+  cidade: (e) => e.cidade && { texto: textoZapCidade(e.cidade), caminho: caminhoCidade(e.cidade.cd) },
+  uniao: (e) => e.cidade && { texto: textoZapUniao(e.cidade), caminho: caminhoCidade(e.cidade.cd) },
+  bairros: (e) => {
+    const t = e.cidade && textoZapBairros(e);
+    return t ? { texto: t, caminho: caminhoCidade(e.cidade.cd) } : null;
+  },
+  site: () => ({ texto: TEXTO_SITE, caminho: "/" }),
+};
+
+function mandarNoZap(tipo, el) {
+  const z = ZAP[tipo] && ZAP[tipo](estado, el);
+  if (!z) return;
+  // o convite pro site não fala de lugar nenhum: não é contado no bairro que estava aberto por trás
+  const c = tipo === "site" ? null : estado.cidade, b = c && estado.bairro;
+  track("compartilhou_zap", { tipo, municipio: c ? c.nome : "", uf: c ? c.uf : "", bairro: b ? nomeBairro(b) : "" });
+  abrirZap(z.texto + "\n" + urlAbsoluta(z.caminho));
 }
+
+/* "Compartilhar" da faixa: a tela atual, pelo menu do aparelho ou com o link copiado ("Link copiado" no botão por 2 s) */
+const TELA = { b: "bairro", c: "cidade", s: "simulador", home: "home" };
+let tempoAviso = null;
+const AVISO_COPIADO = $("#btnCompartilhar .c-aviso").innerHTML;
+const AVISO_FALHOU = '<span class="c-longo">Não copiou</span><span class="c-curto">Não deu</span>';
+$("#btnCompartilhar").addEventListener("click", async (ev) => {
+  const btn = ev.currentTarget;
+  const tela = TELA[rotaDe(location.pathname + location.search).tipo];
+  const z = tela === "bairro" ? ZAP.bairro(estado) : tela === "cidade" ? ZAP.cidade(estado) : ZAP.site();
+  const via = await compartilharLink({ tela, texto: z ? z.texto : TEXTO_SITE });
+  if (via === "share" || via === "") return;
+  btn.querySelector(".c-aviso").innerHTML = via === "copia" ? AVISO_COPIADO : AVISO_FALHOU;
+  $("#avisoLink").textContent = via === "copia" ? "Link copiado" : "Não deu pra copiar o link";
+  btn.classList.add("avisando");
+  clearTimeout(tempoAviso);
+  tempoAviso = setTimeout(() => { btn.classList.remove("avisando"); $("#avisoLink").textContent = ""; }, 2000);
+});
 
 function trocarCorpoLista(focoSeletor, { entrada = false } = {}) {
   const alvo = $("#alvosCorpo");
@@ -472,7 +570,7 @@ document.addEventListener("click", (ev) => {
   }
 
   const zap = t.closest("[data-zap]");
-  if (zap) { disparar(zap, "bateu", 200); mandarNoZap(zap.dataset.zap); return; }
+  if (zap) { disparar(zap, "bateu", 200); mandarNoZap(zap.dataset.zap, zap); return; }
 
   const lambe = t.closest("[data-lambe]");
   if (lambe) {
@@ -500,6 +598,7 @@ document.addEventListener("click", (ev) => {
   if (t.closest("[data-retry]") && ultimaTentativa) ir(ultimaTentativa.caminho, { modo: "push", viaCep: ultimaTentativa.viaCep });
 });
 
+ligarLocais(raiz);
 ligarRoteiro(raiz, () => estado);
 
 /* setas entre as abas */
@@ -550,7 +649,7 @@ raiz.addEventListener("change", (ev) => {
 
 addEventListener("popstate", () => {
   const k = history.state && history.state.k;
-  ir(location.pathname, { modo: "pop", viaCep: !!(history.state && history.state.viaCep), registro: (k && posicoes.get(k)) || null });
+  ir(location.pathname + location.search, { modo: "pop", viaCep: !!(history.state && history.state.viaCep), registro: (k && posicoes.get(k)) || null });
 });
 
 /* ---------------- carga inicial ---------------- */
@@ -559,8 +658,8 @@ async function iniciar() {
   const st = history.state && typeof history.state === "object" ? history.state : {};
   chaveAtual = st.k || novaChave();
   if (!st.k) { try { history.replaceState({ ...st, k: chaveAtual }, "", location.href); } catch (e) { /* sem history: segue */ } }
-  const r = rotaDe(location.pathname);
-  if (r.tipo !== "home") { ir(location.pathname, { modo: "pop" }); return; }
+  const r = rotaDe(location.pathname + location.search);
+  if (r.tipo !== "home") { ir(location.pathname + location.search, { modo: "pop" }); return; }
   disparar(document.body, "abre-capa", 1100);
 
   const p = new URLSearchParams(location.search);
@@ -574,5 +673,6 @@ async function iniciar() {
   }
   const nome = p.get("cidade");
   if (nome) await busca.porTexto(nome.trim(), { uf: (p.get("uf") || "").toUpperCase(), modo: "replace" });
+  novidadesNaHome();
 }
 iniciar();

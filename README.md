@@ -132,3 +132,14 @@ Requer `data/malha_setores/{UF}/` (extraída pelo `pipeline_brasil.py`) e `dados
 ```
 
 Fontes: MDS · SAGI/MiSocial (mês mais recente com dados, escolhido separadamente para Bolsa Família e BPC) e IBGE · SIDRA, Censo 2022, tabela 9514.
+
+## Extras por bairro (brancos, nulos, demais candidatos, locais de votação)
+
+`./.venv/bin/python pipeline_brasil.py [UF,UF] --extras` (~2 min no país todo; não regrava os arquivos do modo padrão; em `data/` só
+reescreve o cache idempotente da malha e `indice_cdmap.json`) cria
+`dados_api/extra/{UF}.json`, aninhado por município e bairro:
+`{"municipio": {"<cd>": {"br", "nu", "outros", "bairros": {"<g>": {"br", "nu", "outros", "locais"}}}}}`
+(`br`/`nu`/`outros` no município e em cada bairro; `locais` só no bairro; `/api/municipio` não devolve `bairros`),
+`dados_api/totais.json` (Brasil e UFs) e `dados_api/geo.json` (centroide por município). Com lista de UFs, as demais
+são preservadas. A API os expõe em `/api/bairro`, `/api/municipio`, `/api/cep` (campos extras), `/api/totais` e
+`POST /api/perto` com corpo JSON `{"lat": ..., "lng": ...}` (a posição não vai na URL; local de votação mais próximo, até 30 km). NR_VOTAVEL 95 = branco, 96 = nulo.

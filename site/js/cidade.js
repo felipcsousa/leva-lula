@@ -1,6 +1,6 @@
-/* Telas da cidade: lista de alvos ("Onde Lula vira a cidade") e "O governo Lula na sua cidade". */
-import { B, esc, fmt, pct, pts, fmtMi, invLula, plural, caminhoBairro, nomeBairro, nomeFuncao, TIPO_ROTULO } from "./formato.js";
-import { htmlPlacar, htmlBarra, fichaTse } from "./bairro.js";
+/* Telas da cidade: lista de alvos ("Onde Lula vira a cidade"), "Quem mora aqui" e "O governo Lula na sua cidade". */
+import { B, esc, fmt, pct, pts, fmtMi, invLula, mesRef, plural, caminhoBairro, nomeBairro, nomeFuncao, positivo, fichaTse, caminhoSimulador, semTags, TIPO_ROTULO } from "./formato.js";
+import { htmlPlacar, htmlBarra } from "./bairro.js";
 
 export const POR_VEZ = 8;
 
@@ -114,6 +114,7 @@ export function htmlListaCorpo(e) {
       <p class="dica">${esc(DICA[aba])} <a href="#criterio" data-ancora="criterio">Por que essa ordem?</a></p>
       ${lista}
       ${escondidos > 0 ? `<button type="button" class="mais" data-mais>ver os outros ${fmt(escondidos)}</button>` : ""}
+      ${itens.length ? `<div class="botoes"><button type="button" class="btn tinta" data-zap="bairros">Mandar essa lista no zap</button></div>` : ""}
     </div>`;
 }
 
@@ -136,6 +137,56 @@ export function htmlLista(e) {
     ${htmlNotaUnidade(c)}
     <div id="alvosCorpo">${htmlListaCorpo(e)}</div>
     <p class="proc">${fichaTse(2026)} <span class="ficha">Fonte: IBGE · Censo 2022</span></p>
+    <div class="botoes sim-link"><a class="btn tinta" href="${caminhoSimulador({ cd: c.cd })}" data-nav>E se a gente virar aqui?</a></div>
+  </section>`;
+}
+
+/* Os números do perfil: `n` lê o valor em c.social, `rotulo` diz o que ele conta, `ref` dá o mês da base (se tiver) e
+   `fonte` é a chave em social.fontes; `padrao` vale quando a API não manda aquela fonte (ela pode mandar só parte). */
+const SOCIAL = [
+  { k: "idosos", n: (s) => s.pop_60, rotulo: () => "pessoas com 60 anos ou mais", fonte: "pop_60", padrao: "IBGE · Censo 2022" },
+  {
+    k: "bf", n: (s) => s.bf && s.bf.familias, ref: (s) => s.bf.ref, fonte: "bolsa_familia", padrao: "MDS · SAGI/MiSocial",
+    rotulo: (n) => (n === 1 ? "família no Bolsa Família" : "famílias no Bolsa Família"),
+  },
+  {
+    k: "bpc", n: (s) => s.bpc && s.bpc.total, ref: (s) => s.bpc.ref, fonte: "bpc", padrao: "MDS · SAGI/MiSocial",
+    rotulo: () => "pessoas no BPC (idosos e pessoas com deficiência)",
+  },
+  {
+    k: "sm", n: (s) => s.trab_1sm && s.trab_1sm.ate_1sm, fonte: "trab_1sm", padrao: "IBGE · Censo 2022",
+    rotulo: (_, s) => `trabalhadores ganham até 1 salário mínimo${positivo(s.trab_1sm.ocupados) ? ` (de ${fmt(s.trab_1sm.ocupados)} que trabalham)` : ""}`,
+  },
+];
+
+/* ---------- Quem mora aqui ----------
+   Perfil social da cidade inteira (c.social): só números absolutos, cada um com a sua fonte; o que não veio some,
+   e sem nenhum número o cartaz inteiro some. A linha de uso só sugere assunto de conversa, não afirma nada da cidade. */
+export function htmlSocial(e) {
+  const c = e.cidade, s = c.social;
+  if (!s) return "";
+  const itens = SOCIAL.filter((x) => positivo(x.n(s))).map((x) => {
+    const n = x.n(s), mes = x.ref ? mesRef(x.ref(s)) : "";
+    return { k: x.k, v: fmt(n), l: x.rotulo(n, s), f: ((s.fontes && s.fontes[x.fonte]) || x.padrao) + (mes ? ` · ${mes}` : "") };
+  });
+  if (!itens.length) return "";
+
+  const tem = (k) => itens.some((i) => i.k === k);
+  const usos = [
+    tem("idosos") ? "aposentadoria e saúde com quem tem 60 anos ou mais" : "",
+    tem("bf") || tem("bpc") ? "benefício com quem recebe Bolsa Família ou BPC" : "",
+    tem("sm") ? "salário e emprego com quem ganha até 1 salário mínimo" : "",
+  ].filter(Boolean);
+  const uso = usos.length ? `<p class="nota-pt social-uso"><b>Pra que serve:</b> escolher o assunto da conversa — ${usos.join("; ")}.</p>` : "";
+
+  const caixas = itens.map((i, n) =>
+    `<div class="n${itens.length % 2 && n === itens.length - 1 ? " largo" : ""}"><div class="v">${i.v}</div><div class="l">${esc(i.l)}</div><span class="ficha">Fonte: ${esc(i.f)}</span></div>`).join("");
+  return `
+  <section class="cartaz social rasgo-baixo torto-b" id="cartaz-social" data-indice="Quem mora" aria-labelledby="socialT">
+    <h2 id="socialT" tabindex="-1">Quem mora aqui</h2>
+    <p class="sub">Números da cidade inteira (${esc(c.nome)}), não de um bairro só.</p>
+    <div class="numeros meia-tom">${caixas}</div>
+    ${uso}
   </section>`;
 }
 
@@ -205,12 +256,31 @@ export function textoZapCidade(c) {
     ".\n\nConfira o seu bairro:";
 }
 
+/* os primeiros bairros da aba aberta, na ordem da lista (com a mesma métrica; a aba "Todos" é alfabética, sem métrica) */
+const BAIRROS_NO_ZAP = 5;
+const CHAMADA = {
+  virar: `Onde Lula pode virar em {c} (bairros onde ${B} ganhou)`,
+  urna: "Onde levar o povo à urna em {c} (abstenção acima da média)",
+  perdemos: "Onde Lula perdeu voto desde 2022 em {c}",
+  todos: "Bairros de {c}, em ordem alfabética",
+};
+export function textoZapBairros(e) {
+  const c = e.cidade, itens = itensDaAba(c, e.aba).slice(0, BAIRROS_NO_ZAP);
+  if (!itens.length) return "";
+  const linhas = itens.map((b, i) => `${i + 1}. ${nomeBairro(b)}${e.aba === "todos" ? "" : ` · ${semTags(metrica(b, e.aba))}`}`);
+  return `${CHAMADA[e.aba].replace("{c}", `${c.nome}-${c.uf}`)}:\n${linhas.join("\n")}\n\nA lista completa:`;
+}
+
 export function textoZapUniao(c) {
   const f = c.feitos;
   if (!f) return textoZapCidade(c);
   const t = totais(f);
   const primeiro = (f.argumentos || []).find((a) => !ehDoPT(a)) || "";
   const il = invLula(f);
-  return `Na sua cidade (${c.nome}-${c.uf}), ${il ? `o governo Lula investiu ${fmtMi(il.v)} (${il.rot})` : `o governo federal investiu ${fmtMi(t.inv)}`} e chegaram ${fmtMi(t.em)} em emendas parlamentares` +
-    (t.pt > 0 ? ` — ${fmtMi(t.pt)} delas de autoria do PT` : "") + `. ${primeiro}`.trimEnd() + "\n\nConfira:";
+  // só entra o número que a tela mostra (o quadro esconde investimento e emenda zerados)
+  const inv = il ? `o governo Lula investiu ${fmtMi(il.v)} (${il.rot})` : t.inv > 0 ? `o governo federal investiu ${fmtMi(t.inv)}` : "";
+  const em = t.em > 0 ? `chegaram ${fmtMi(t.em)} em emendas parlamentares` + (t.pt > 0 ? ` — ${fmtMi(t.pt)} delas de autoria do PT` : "") : "";
+  const dinheiro = [inv, em].filter(Boolean).join(" e ");
+  if (!dinheiro && !primeiro) return textoZapCidade(c);
+  return `Na sua cidade (${c.nome}-${c.uf})${dinheiro ? `, ${dinheiro}. ` : ": "}${primeiro}`.trimEnd() + "\n\nConfira:";
 }

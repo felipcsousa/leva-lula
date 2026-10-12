@@ -3,8 +3,8 @@
 <!--
 LEVA LULA — direção visual: LAMBE-LAMBE (ver DESIGN.md). A página é um muro de cartazes colados:
 cada consulta cola o cartaz do bairro por cima do anterior. Esta é só a casca; o CSS está em /estilo.css
-e o app em /js/ (módulos ES, sem build). O servidor devolve este mesmo arquivo em "/", "/b/{cd}/{g}" e
-"/c/{cd}" e reescreve as tags de título, description, og:title e og:description — por isso essas quatro ficam
+e o app em /js/ (módulos ES, sem build). O servidor devolve este mesmo arquivo em "/", "/b/{cd}/{g}", "/c/{cd}" e
+"/simulador" e reescreve as tags de título, description, og:title e og:description — por isso essas quatro ficam
 uma por linha e todos os assets usam caminho absoluto.
 -->
 <head>
@@ -46,7 +46,11 @@ uma por linha e todos os assets usam caminho absoluto.
 <div class="topo">
 <header class="faixa">
   <a class="faixa-marca" href="/" data-nav aria-label="Leva Lula — voltar à busca"><span>Leva</span> <span class="lula">Lula</span></a>
-  <button type="button" class="faixa-btn" id="btnNova" aria-expanded="false" aria-controls="busca">Nova consulta</button>
+  <div class="faixa-acoes">
+    <button type="button" class="faixa-btn faixa-comp" id="btnCompartilhar"><span class="c-rot"><span class="c-longo">Compartilhar</span><span class="c-curto">Mandar</span></span><span class="so-leitor"> esta tela</span><span class="c-aviso" aria-hidden="true"><span class="c-longo">Link copiado</span><span class="c-curto">Copiado</span></span></button>
+    <button type="button" class="faixa-btn" id="btnNova" aria-expanded="false" aria-controls="busca">Nova consulta</button>
+  </div>
+  <span class="so-leitor" id="avisoLink" role="status" aria-live="polite"></span>
   <span class="faixa-carga" aria-hidden="true"></span>
 </header>
 <nav class="indice" id="indice" aria-label="Seções desta página" hidden></nav>
@@ -79,6 +83,10 @@ uma por linha e todos os assets usam caminho absoluto.
             <button class="btn" type="submit" id="btn">Ver meu bairro</button>
           </div>
         </form>
+        <p class="perto" id="perto" hidden>
+          <button type="button" class="btn tinta" id="btnPerto">Usar onde eu estou</button>
+          <span class="perto-priv">Só pra achar o bairro. A posição não fica guardada.</span>
+        </p>
         <p class="alternativa">Não sabe o CEP? <button type="button" id="btnCidade" aria-expanded="false" aria-controls="campoCidade">Procurar pela cidade</button></p>
         <div class="pincelada" aria-hidden="true"></div>
         <div class="campo-cidade" id="campoCidade">
@@ -100,6 +108,8 @@ uma por linha e todos os assets usam caminho absoluto.
             <li><a href="/c/2611606" data-nav data-origem="atalho" data-nome="Recife" data-uf="PE">Recife</a></li>
           </ul>
         </nav>
+        <p class="sim-entrada"><a href="/simulador" data-nav>Quanto falta pra virar? Faça a conta no simulador.</a></p>
+        <p class="sim-entrada"><button type="button" class="zap-link" data-zap="site">Chamar a turma pra usar o Leva Lula</button></p>
         <noscript><p class="etiqueta-erro">O Leva Lula precisa de JavaScript para consultar o CEP.</p></noscript>
       </div>
     </div>
@@ -160,6 +170,7 @@ uma por linha e todos os assets usam caminho absoluto.
   simplificados a partir dos setores do Censo; áreas sem local de votação aparecem sem dado. E a ressalva honesta: quem vota na escola do bairro mora perto,
   mas não é exatamente o morador de cada rua — use como bússola de ação, não como retrato casa a casa.
   Fontes: TSE (resultados por seção e eleitorado por local) e IBGE (setores censitários e rendimento, Censo 2022). Consulta de CEP: ViaCEP.</p>
+  <p class="pe-acoes"><button type="button" class="zap-link" data-zap="site">Mandar o Leva Lula pro grupo</button><button type="button" class="zap-link" id="btnNovidades">O que tem de novo</button></p>
 </footer>
 
 <script type="module" src="/js/main.js"></script>

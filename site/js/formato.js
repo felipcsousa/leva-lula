@@ -2,6 +2,10 @@
 
 export const B = "Flávio Bolsonaro";
 
+/* número finito e positivo, ou 0 (null, "", NaN, Infinity e negativos viram 0) */
+export const numPos = (x) => { const v = Number(x); return x != null && Number.isFinite(v) && v > 0 ? v : 0; };
+export const positivo = (x) => numPos(x) > 0;
+
 export const fmt = (n) => (n == null || Number.isNaN(Number(n)) ? "—" : Number(n).toLocaleString("pt-BR"));
 
 export const pct = (x) =>
@@ -14,6 +18,8 @@ export const pts = (x) =>
   x == null || Number.isNaN(Number(x)) ? "—" : Math.abs(Number(x)).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+/* o texto de um trecho de HTML (as frases da tela viram texto de zap) */
+export const semTags = (html) => html.replace(/<[^>]+>/g, "");
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 
 /* nome sem acento, maiúsculo, espaços únicos — para comparar cidades */
@@ -43,6 +49,21 @@ export const plural = (n, um, varios) => (n === 1 ? `1 ${um}` : `${fmt(n)} ${var
 
 export const caminhoBairro = (cd, g) => `/b/${encodeURIComponent(cd)}/${encodeURIComponent(g)}`;
 export const caminhoCidade = (cd) => `/c/${encodeURIComponent(cd)}`;
+/* a URL do simulador guarda só o escopo (cidade ou estado), nunca o cenário */
+export const caminhoSimulador = ({ cd, uf } = {}) => "/simulador" + (cd ? `?c=${encodeURIComponent(cd)}` : uf ? `?uf=${encodeURIComponent(uf)}` : "");
+
+/* a ficha de fonte que fecha cada bloco de números */
+export const fichaTse = (ano = 2026, extra = "") =>
+  `<span class="ficha">Fonte: TSE · ${ano} · 1º turno${extra ? " · " + extra : ""}</span>`;
+
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+/* "2026-08" -> "ago/2026"; formato desconhecido some */
+export function mesRef(ref) {
+  const m = String(ref || "").match(/^(\d{4})-(\d{2})/);
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return "";
+  return `${MESES[Number(m[2]) - 1]}/${m[1]}`;
+}
 
 export const TIPO_ROTULO = {
   virar: "Pra Lula virar",

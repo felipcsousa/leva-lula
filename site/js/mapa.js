@@ -1,7 +1,7 @@
 /* Mapa de estêncil: SVG puro, um <path> por grupo de bairro, sem mapa-base e sem biblioteca.
    O desenho (htmlMapaCorpo) é puro; a interação (zoom, arrastar, seleção) vive em montarMapa. */
-import { B, esc, fmt, pct, pts, plural, caminhoBairro, nomeBairro, TIPO_ROTULO } from "./formato.js";
-import { htmlBarra, fichaTse } from "./bairro.js";
+import { B, esc, fmt, pct, pts, plural, caminhoBairro, nomeBairro, fichaTse, TIPO_ROTULO } from "./formato.js";
+import { htmlBarra } from "./bairro.js";
 import { podeAnimar, quandoVisto, disparar } from "./movimento.js";
 
 const CONTEXTO = new Set(["RURAL", "SEMBAIRRO"]);

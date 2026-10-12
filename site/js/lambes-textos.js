@@ -10,7 +10,7 @@
      - fonte: omitida (null) quando o texto é opinião;
      - quando: se existir e devolver falso, o lambe não é oferecido nesta tela.
    Os números locais vêm só da API (c.social, c.resumo, b.abst), cada um com a sua fonte. */
-import { fmt, nomeBairro, nomeFuncao } from "./formato.js";
+import { fmt, mesRef, nomeBairro, nomeFuncao, positivo } from "./formato.js";
 
 /* ordem de exibição; "curto" é o rótulo do chip "onde vai colar"; "onde" é a linha de "onde e quando colar" (vazia = sem linha) */
 export const LOCAIS = [
@@ -25,17 +25,6 @@ export const LOCAIS = [
 ];
 
 const FONTES_PADRAO = { bolsa_familia: "MDS · SAGI/MiSocial" };
-
-const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-
-/* "2026-08" -> "ago/2026"; formato desconhecido some */
-export function mesRef(ref) {
-  const m = String(ref || "").match(/^(\d{4})-(\d{2})/);
-  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return "";
-  return `${MESES[Number(m[2]) - 1]}/${m[1]}`;
-}
-
-const positivo = (v) => v != null && Number.isFinite(Number(v)) && Number(v) > 0;
 
 const fonteComMes = (nome, ref) => {
   const mes = mesRef(ref);

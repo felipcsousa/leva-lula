@@ -1,9 +1,8 @@
-/* Telas do bairro: cartaz-manchete (placar), "O que fazer aqui" e o placar compartilhado com a cidade.
+/* Telas do bairro: cartaz-manchete (placar), "O que fazer aqui" (checklist) e o placar compartilhado com a cidade.
+   A ordem dos cartazes (com "De onde pode vir o voto", "Por onde começar" e "Regras do jogo") é de main.js.
    Funções puras: estado -> string HTML. */
-import { B, esc, fmt, pct, plural, lider, nomeBairro, caminhoCidade, TIPO_ROTULO } from "./formato.js";
-
-export const fichaTse = (ano = 2026, extra = "") =>
-  `<span class="ficha">Fonte: TSE · ${ano} · 1º turno${extra ? " · " + extra : ""}</span>`;
+import { B, esc, fmt, pct, plural, lider, nomeBairro, caminhoCidade, fichaTse, semTags, TIPO_ROTULO } from "./formato.js";
+import { linhasOrigem } from "./origem.js";
 
 const parte = (x) => Math.max(0, Math.min(100, Number(x) || 0));
 
@@ -141,6 +140,7 @@ export function gravarFeito(chave, feito) {
   try { localStorage.setItem(chave, feito ? "1" : "0"); } catch (e) { /* navegador sem armazenamento: segue sem guardar */ }
 }
 
+/* "O que fazer aqui": a chave salva de cada ação é por índice (`ll:${cd}:${g}:${i}`), então a ordem e a quantidade das ações não podem mudar. */
 export function htmlOQueFazer(e) {
   const b = e.bairro;
   const d = b && b.diag;
@@ -158,6 +158,7 @@ export function htmlOQueFazer(e) {
     ${d.texto ? `<p class="texto-diag">${esc(d.texto)}</p>` : ""}
     <ul class="acoes">${itens}</ul>
     <p class="sub">Risque o que já estiver feito — fica guardado neste navegador.</p>
+    <div class="botoes"><button type="button" class="btn tinta" data-zap="mutirao">Chamar gente pra ir junto</button></div>
     <span class="selo-feito"${todas ? "" : " hidden"} role="status">Feito</span>
   </section>`;
 }
@@ -167,9 +168,20 @@ export function textoZapBairro(e) {
   const b = e.bairro, c = e.cidade;
   const nome = nomeBairro(b);
   if (b.p_lula == null) return `${nome} (${c.nome}-${c.uf}) no Leva Lula: veja o retrato eleitoral do seu bairro.`;
-  const frase = fraseBairro(b).replace(/<[^>]+>/g, "");
+  const frase = semTags(fraseBairro(b));
   return `${nome} (${c.nome}-${c.uf}): Lula ${pct(b.p_lula)} × ${B} ${pct(b.p_flavio)} nos votos válidos` +
     (b.p_abst != null ? ` · abstenção ${pct(b.p_abst)}` : "") +
     (b.v22 && b.v22.lula != null ? ` · em 2022: Lula ${pct(b.v22.lula)}` : "") +
     `. ${frase}\n\nConfira o seu bairro:`;
+}
+
+/* convite para ir junto ao bairro: o placar e o teto de voto a buscar são os da tela */
+export function textoZapMutirao(e) {
+  const b = e.bairro, c = e.cidade;
+  const lugar = `${nomeBairro(b)} (${c.nome}-${c.uf})`;
+  if (b.p_lula == null || b.p_flavio == null) return `Bora pra rua em ${lugar}? Quem topa ir junto conversar com a vizinhança?\n\nO que fazer e o que falar:`;
+  const o = linhasOrigem(b);
+  return `Bora pra rua em ${lugar}?\nLula ${pct(b.p_lula)} × ${B} ${pct(b.p_flavio)} nos votos válidos` +
+    (o ? `, e até ${plural(o.total, "voto", "votos")} pra buscar` : "") +
+    `.\n\nQuem topa ir junto conversar com a vizinhança? O que fazer e o que falar:`;
 }

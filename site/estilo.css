@@ -112,6 +112,15 @@ body.navegando .faixa-carga{display:block}
 .faixa-marca .lula{color:var(--verm); margin-left:.25em}
 .faixa-btn{min-height:44px; padding:0 14px; font:900 13px/1 var(--fonte-corpo); text-transform:uppercase; letter-spacing:.04em; color:var(--papel); background:var(--tinta); border:none; cursor:pointer}
 .faixa-btn[aria-expanded="true"]{background:var(--verm)}
+.faixa-acoes{display:flex; align-items:center; gap:8px}
+/* "Compartilhar": os dois textos ocupam a mesma célula, então o botão não muda de largura quando avisa "Link copiado" */
+.faixa-comp{display:inline-grid; place-items:center; color:var(--tinta); background:transparent; box-shadow:inset 0 0 0 3px var(--tinta)}
+.faixa-comp > span{grid-area:1 / 1}
+.faixa-comp .c-aviso, .faixa-comp.avisando .c-rot{visibility:hidden}
+.faixa-comp.avisando .c-aviso{visibility:visible}
+.c-curto{display:none}
+/* no celular estreito o rótulo encurta para a faixa caber em 360px */
+@media (max-width:420px){ .faixa-btn{padding:0 10px; font-size:12px; letter-spacing:.02em; white-space:nowrap} .faixa-acoes{gap:6px} .c-longo{display:none} .c-curto{display:inline} }
 
 /* índice de seções: uma linha de etiquetas que rola de lado (sem barra); a seção à vista fica em tinta cheia, como a aba aberta */
 .indice{
@@ -523,6 +532,47 @@ body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria
   .lambe{grid-template-columns:minmax(0,1fr); align-items:stretch}
 }
 
+/* ---------- bairro: de onde vem o voto, locais, regras ---------- */
+.orig-frase{margin:.5em 0 14px; max-width:56ch; font:800 clamp(16px,2.4vw,19px)/1.4 var(--fonte-corpo)}
+.orig-frase b{font-weight:900; box-shadow:inset 0 -3px 0 var(--verm)}
+.orig-linhas{list-style:none; margin:0; padding:0}
+.orig-linhas li + li{border-top:2px dashed var(--risca)}
+.orig-linha{
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:4px 12px; width:100%; min-height:56px; padding:10px 8px 12px 10px;
+  font:inherit; color:inherit; text-align:left; background:none; border:none; cursor:pointer;
+}
+.orig-linha:hover{background:rgba(26,21,18,.07)}
+.orig-linha:focus-visible{outline-offset:-3px}
+.orig-rot{font:800 16px/1.25 var(--fonte-corpo); overflow-wrap:anywhere}
+.orig-n{font:400 clamp(22px,6.4vw,32px)/1 var(--fonte-display); font-variant-numeric:tabular-nums}
+.orig-barra{grid-column:1 / -1; display:block; height:8px; background:rgba(26,21,18,.12)}
+.orig-barra i{display:block; height:100%; background:var(--tinta)}
+.orig-teto{max-width:60ch}
+
+.locais-lista{list-style:none; margin:10px 0 0; padding:0}
+.local{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px 14px; padding:14px 0; border-top:2px solid var(--tinta)}
+.local[hidden]{display:none}
+.loc-info{min-width:0}
+.loc-nome{margin:0; font:800 16px/1.2 var(--fonte-corpo); overflow-wrap:anywhere}
+.loc-end{margin:3px 0 0; font:600 13.5px/1.35 var(--fonte-corpo); color:var(--tinta-2); overflow-wrap:anywhere}
+.loc-met{margin:6px 0 0; font:600 12.5px/1.3 var(--fonte-corpo); color:var(--tinta-2)}
+.loc-ate{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:flex-end; gap:0 5px; margin:0; text-align:right}
+.loc-ate b{font:400 clamp(26px,7vw,38px)/1 var(--fonte-display); font-variant-numeric:tabular-nums}
+.loc-ate-pre, .loc-ate-un{font:800 11px/1 var(--fonte-corpo); letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-2)}
+.loc-acoes{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px}
+.loc-rota{flex:1 1 130px; min-height:48px}
+.loc-contexto{margin:14px 0 0; padding-left:12px; border-left:4px solid var(--tinta); max-width:62ch; font-size:14px; line-height:1.5}
+
+.regras h2{margin-bottom:6px}
+.regras-lista{list-style:none; margin:0; padding:0}
+.regras-lista li{position:relative; padding:9px 0 9px 22px; border-top:2px dashed var(--risca); font-size:15px; font-weight:600; line-height:1.5}
+.regras-lista li:first-child{border-top:none}
+.regras-lista li::before{content:""; position:absolute; left:2px; top:17px; width:9px; height:9px; background:var(--tinta)}
+
+.rot-grupo{margin:14px 0 8px; font:900 14px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase}
+.rot-temas + .rot-grupo{margin-top:20px}
+.rot-papel{scroll-margin-top:60px}
+
 /* ============ etiqueta de rodapé ============ */
 .leiaute-pe{max-width:1060px; margin:0 auto; padding:0 var(--gut) 70px}
 .etiqueta{
@@ -687,7 +737,7 @@ body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria
 .rot-passos p{margin:2px 0 0; font-size:15px; line-height:1.5}
 .rot-passos b{font-weight:800}
 .rot-passos .ficha{margin-left:2px}
-.rot-copiar{margin-top:12px}
+.rot-papel .botoes{margin-top:12px}
 .rot-status{min-height:1.2em; margin:8px 0 0; font:800 12px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase; color:var(--tinta-2)}
 @media (prefers-reduced-motion:no-preference){
   .rot-papel.colando{animation:colar-roteiro .42s cubic-bezier(.2,.85,.25,1.05) backwards}
@@ -698,3 +748,109 @@ body.busca-aberta .indice{display:none} /* com a busca aberta, o índice levaria
   .rot-tema-btn{transition:transform .12s ease-out, box-shadow .12s ease-out}
   .rot-tema-btn:active{transform:translate(2px,3px); box-shadow:none}
 }
+
+/* ---------- simulador, perto de mim, perfil da cidade ---------- */
+.so-leitor{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+
+/* "Usar onde eu estou" (home) e entrada do simulador */
+.perto{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:8px 0 0}
+.perto[hidden]{display:none}
+.perto .btn{flex:none; min-height:44px; padding:0 16px}
+.perto-priv{flex:1 1 100%; font-size:12px; line-height:1.35; color:var(--tinta-2)}
+.sim-entrada{margin:8px 0 0; font-size:13.5px}
+.sim-entrada a{display:inline-block; padding:12px 0; margin:-12px 0; font-weight:700; color:var(--verm); text-decoration:underline; text-underline-offset:3px}
+body.com-resultado .sim-entrada{display:none}
+/* botão com cara de link: chamar no zap sem competir com o botão principal da tela */
+.zap-link{min-height:44px; padding:0; font:700 13.5px/1.2 var(--fonte-corpo); color:var(--verm); background:none; border:none; text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+.sim-entrada .zap-link{min-height:0; padding:14px 0; margin:-14px 0}
+
+/* cidade: chamada para o simulador e quadro "Quem mora aqui" */
+.sim-link{margin-top:18px}
+.social .numeros{margin-top:10px}
+.social-uso{max-width:68ch; border-left-color:var(--tinta); font-weight:inherit} /* com .nota-pt */
+
+/* simulador */
+.simulador{padding-bottom:clamp(26px,4vw,40px)}
+.sim-intro{margin:.2em 0 0; max-width:52ch; font:600 clamp(16px,2.4vw,19px)/1.4 var(--fonte-corpo)}
+.sim-honesto{max-width:68ch} /* com .nota-pt */
+.sim-escopo{min-width:0; margin:18px 0 0; padding:0; border:0}
+.sim-escopo legend, .sim-campo label, .sim-como summary{font:900 13px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase}
+.sim-escopo legend{padding:0; margin-bottom:8px}
+.sim-ops{display:flex; flex-wrap:wrap; gap:8px}
+.sim-op{position:relative; display:inline-block}
+.sim-op input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.sim-op span{
+  display:inline-flex; align-items:center; min-height:44px; padding:6px 14px; font:900 13px/1.1 var(--fonte-corpo); letter-spacing:.04em; text-transform:uppercase;
+  color:var(--tinta); background:var(--papel-3); border:3px solid var(--tinta); box-shadow:2px 3px 0 var(--tinta);
+}
+.sim-op input:checked + span{color:var(--papel); background:var(--tinta); box-shadow:none; transform:translate(2px,3px)}
+.sim-op input:focus-visible + span{outline:3px solid var(--verm); outline-offset:3px}
+.sim-campo:not(:empty){margin-top:14px}
+.sim-campo label{display:block; margin-bottom:.45em}
+.sim-campo label small{font-weight:400; text-transform:none; letter-spacing:0; color:var(--ficha-tinta)}
+.sim-campo input[type=text], .sim-campo select{
+  width:100%; min-height:52px; font:600 18px/1.2 var(--fonte-corpo); color:var(--tinta); background:var(--papel-3);
+  border:none; border-bottom:3px solid var(--tinta); border-radius:0; padding:12px 12px 9px; caret-color:var(--verm);
+}
+.sim-campo .campo-cidade{margin-top:0}
+.sim-conta{margin-top:18px}
+.sim-espera{margin:18px 0; font:800 12.5px/1.25 var(--fonte-corpo); letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-2)}
+.sim-corpo{position:relative}
+/* o placar do cenário gruda abaixo da faixa: quem mexe nos controles lá embaixo continua vendo o resultado */
+.sim-resultado{
+  position:sticky; top:62px; z-index:5; margin:0 0 12px; padding:10px 12px 12px;
+  background:var(--papel-3); border:3px solid var(--tinta); box-shadow:3px 4px 0 rgba(0,0,0,.35);
+}
+.sim-placar{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:start; gap:0 8px}
+.sim-lado{margin:0; display:flex; flex-direction:column; min-width:0}
+.sim-lado.flavio{align-items:flex-end; text-align:right}
+.sim-num{font:400 clamp(28px,9vw,54px)/.95 var(--fonte-display); letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.sim-placar[data-tam="m"] .sim-num{font-size:clamp(24px,7.4vw,48px)}
+.sim-placar[data-tam="g"] .sim-num{font-size:clamp(20px,6.2vw,42px)}
+.sim-lado.lula .sim-num{color:var(--verm)}
+.sim-nome{margin-top:3px; font:900 clamp(10.5px,2.8vw,13px)/1.15 var(--fonte-corpo); text-transform:uppercase; letter-spacing:.03em}
+.sim-x{display:flex; align-items:center; height:clamp(27px,8.5vw,51px); font:900 clamp(18px,5vw,32px)/1 var(--fonte-corpo); color:var(--tinta-2)}
+.sim-frase{margin:8px 0 0; padding-top:8px; border-top:3px solid var(--tinta); font:400 clamp(22px,6.6vw,38px)/1 var(--fonte-display); text-transform:uppercase; letter-spacing:.01em; overflow-wrap:anywhere}
+.sim-frase b{font-weight:400; color:var(--verm)}
+.sim-onde{margin:0 0 4px; font-size:13px; line-height:1.4; color:var(--tinta-2)}
+.sim-leitura{margin:8px 0 0; max-width:62ch}
+.sim-leitura p{margin:.35em 0; font-weight:700; font-size:15.5px; line-height:1.45}
+.sim-leitura p:first-child{font:900 clamp(17px,4.6vw,21px)/1.25 var(--fonte-corpo)}
+.cartaz .sim-h{margin:1.2em 0 .2em; font-size:clamp(22px,4.4vw,32px)}
+.sim-ajuda{margin-bottom:0; max-width:60ch} /* com .sub */
+.sim-grupos{list-style:none; margin:10px 0 0; padding:0; border-top:3px solid var(--tinta)}
+.sim-grupo{padding:12px 0 6px; border-bottom:2px dashed var(--risca)}
+.sim-grupo label{display:block; font:900 16px/1.25 var(--fonte-corpo)}
+.sim-tot{display:block; font:600 13.5px/1.3 var(--fonte-corpo); color:var(--tinta-2)}
+.sim-ctl{display:flex; flex-direction:column; gap:2px; margin-top:4px}
+.sim-saida{font:600 14.5px/1.3 var(--fonte-corpo); color:var(--tinta-2)}
+.sim-saida b{margin-right:.15em; font:400 22px/1 var(--fonte-display); letter-spacing:.01em; color:var(--tinta)}
+.sim-grupo input[type=range]{--p:0%; -webkit-appearance:none; appearance:none; width:100%; height:44px; margin:0; background:transparent; cursor:pointer}
+.sim-grupo input[type=range]::-webkit-slider-runnable-track{height:20px; border:3px solid var(--tinta); background:linear-gradient(to right, var(--verm) var(--p), var(--papel) var(--p))}
+.sim-grupo input[type=range]::-moz-range-track{height:14px; border:3px solid var(--tinta); background:linear-gradient(to right, var(--verm) var(--p), var(--papel) var(--p))}
+.sim-grupo input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:26px; height:36px; margin-top:-9px; border:0; border-radius:0; background:var(--tinta); box-shadow:2px 3px 0 rgba(0,0,0,.4)}
+.sim-grupo input[type=range]::-moz-range-thumb{width:26px; height:36px; border:0; border-radius:0; background:var(--tinta); box-shadow:2px 3px 0 rgba(0,0,0,.4)}
+.sim-botoes{margin-top:20px}
+.sim-status{min-height:1.2em; margin:10px 0 0; font:800 12px/1.2 var(--fonte-corpo); letter-spacing:.05em; text-transform:uppercase; color:var(--tinta-2)}
+.sim-como{margin-top:14px; padding-top:4px; border-top:2px dashed var(--risca)}
+.sim-como summary{display:flex; align-items:center; min-height:44px; cursor:pointer}
+.sim-como p{margin:.4em 0; max-width:68ch; font-size:14.5px; line-height:1.55}
+
+/* ---------- novidades: cartaz colado por cima de tudo (<dialog>) ---------- */
+.novidades{width:min(560px, calc(100vw - 24px)); max-height:none; margin:auto; padding:0; border:none; background:transparent; color:var(--tinta); overflow:visible}
+.novidades::backdrop{background:rgba(20,16,12,.78)}
+.nov-papel{display:flex; flex-direction:column; max-height:calc(100dvh - 40px); padding:clamp(18px,4vw,28px); background:var(--papel); border:3px solid var(--tinta); box-shadow:6px 8px 0 rgba(0,0,0,.5)}
+.nov-papel h2{flex:none; margin:0 0 8px; font:400 clamp(28px,8vw,40px)/.98 var(--fonte-display); text-transform:uppercase; letter-spacing:-.01em}
+.nov-lista{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; list-style:none; margin:0; padding:0 10px 0 0} /* o título e os botões ficam à vista; a lista rola */
+.nov-lista li{padding:10px 0; border-top:2px dashed var(--risca); font-size:15px; line-height:1.45}
+.nov-lista li:first-child{border-top:none}
+.nov-lista b{font-weight:800}
+.nov-lista a{display:flex; align-items:center; min-height:44px; font-weight:800; color:var(--verm); text-underline-offset:3px}
+.novidades .botoes{flex:none; margin-top:12px}
+@media (prefers-reduced-motion:no-preference){
+  .novidades[open]{animation:colar-roteiro .42s cubic-bezier(.2,.85,.25,1.05) backwards}
+}
+
+/* rodapé: mandar o site e reabrir as novidades (papel sobre o muro escuro) */
+.pe-acoes{display:flex; flex-wrap:wrap; gap:0 22px; margin:12px 0 0}
+.pe-acoes .zap-link{color:var(--papel)}

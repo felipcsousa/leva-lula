@@ -1,17 +1,19 @@
 /* Papelzinho de busca: CEP + autocomplete de cidade (combobox acessível). */
 import * as api from "./api.js";
 import { esc, norm } from "./formato.js";
+import { autocompleteCidade } from "./cidade-combobox.js";
 import { disparar } from "./movimento.js";
+import { track } from "./rastro.js";
 
 const $ = (s) => document.querySelector(s);
 
-export function iniciarBusca({ aoCep, aoCidade }) {
+export function iniciarBusca({ aoCep, aoCidade, aoPerto }) {
   const el = {
     busca: $("#busca"), form: $("#formCep"), cep: $("#cep"), btn: $("#btn"),
     status: $("#status"), btnCidade: $("#btnCidade"), campo: $("#campoCidade"),
     cidade: $("#cidade"), lista: $("#listaCidades"), msg: $("#msgLista"),
+    perto: $("#perto"), btnPerto: $("#btnPerto"),
   };
-  const ac = { itens: [], pos: -1, timer: null, aborta: null };
 
   /* ---------- status e carregamento ---------- */
   function texto(msg) { el.status.textContent = msg || ""; }
@@ -41,6 +43,57 @@ export function iniciarBusca({ aoCep, aoCidade }) {
     try { await aoCep(c); } finally { carregando(false); }
   });
 
+  /* ---------- "Usar onde eu estou" ----------
+     A posição só serve para achar o bairro: é arredondada (3 casas, ~110 m) antes de sair do aparelho e nunca vai
+     para a URL do site, para o localStorage nem para o analytics (o evento leva só ok: true|false). */
+  const arredonda = (x) => (Math.round(x * 1000) / 1000).toFixed(3);
+  /* falha de geolocalização vira erro tipado, como os da API: { tipo: "geo", code } (1 negou, 2 sem sinal, 3 demorou) */
+  const posicao = () => new Promise((res, rej) =>
+    navigator.geolocation.getCurrentPosition(res, (e) => rej({ tipo: "geo", code: e.code }), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }));
+  const acharPerto = async () => {
+    const pos = await posicao();
+    return api.perto(arredonda(pos.coords.latitude), arredonda(pos.coords.longitude));
+  };
+
+  /* o que dizer quando o "Usar onde eu estou" não deu certo */
+  function mensagemPerto(e) {
+    if (e && e.tipo === "geo") {
+      if (e.code === 1) texto("Sem problema. Digite o CEP.");
+      else erro("Não consegui te achar agora.", "Digite o CEP.");
+      el.cep.focus();
+    } else if (e && e.tipo === "http" && e.status === 404) {
+      erro("Não achei um bairro perto de você.", "Digite o CEP ou procure pela cidade.");
+    } else {
+      erro(api.mensagemErro(e));
+    }
+  }
+
+  async function usarOndeEstou() {
+    if (el.btnPerto.disabled) return;
+    const rotulo = el.btnPerto.textContent;
+    el.btnPerto.disabled = true;
+    el.btnPerto.textContent = "Achando você…";
+    carregando(true, "Achando o seu bairro…");
+    try {
+      const d = await acharPerto().then(
+        (achou) => { track("perto_usar", { ok: true }); return achou; },
+        (e) => { track("perto_usar", { ok: false }); throw e; },
+      );
+      await aoPerto(d);
+    } catch (e) {
+      mensagemPerto(e);
+    } finally {
+      carregando(false);
+      el.btnPerto.disabled = false;
+      el.btnPerto.textContent = rotulo;
+    }
+  }
+  // sem geolocalização no navegador, o botão nem aparece
+  if (el.perto && el.btnPerto && "geolocation" in navigator) {
+    el.perto.hidden = false;
+    el.btnPerto.addEventListener("click", usarOndeEstou);
+  }
+
   /* ---------- cidade: abrir/fechar o campo ---------- */
   el.btnCidade.addEventListener("click", () => {
     const aberta = el.campo.classList.toggle("aberta");
@@ -49,52 +102,14 @@ export function iniciarBusca({ aoCep, aoCidade }) {
   });
 
   /* ---------- autocomplete (combobox) ---------- */
-  function fechaLista() {
-    el.lista.hidden = true;
-    el.msg.hidden = true;
-    el.cidade.setAttribute("aria-expanded", "false");
-    el.cidade.removeAttribute("aria-activedescendant");
-    ac.pos = -1;
-  }
-
-  function renderLista(itens, q) {
-    if (!itens.length) {
-      el.lista.hidden = true;
-      el.cidade.setAttribute("aria-expanded", "false");
-      el.msg.textContent = `Nada encontrado para “${q}” — tenta com menos letras.`;
-      el.msg.hidden = false;
-      ac.itens = [];
-      return;
-    }
-    el.msg.hidden = true;
-    ac.itens = itens;
-    ac.pos = -1;
-    el.lista.innerHTML = itens.map((c, i) =>
-      `<li role="option" id="cid-opt-${i}" aria-selected="false" data-i="${i}"><span>${esc(c.nome)}</span><span class="uf">${esc(c.uf)}</span></li>`).join("");
-    el.lista.hidden = false;
-    el.cidade.setAttribute("aria-expanded", "true");
-  }
-
-  function move(pos) {
-    const lis = [...el.lista.querySelectorAll("li")];
-    if (!lis.length) return;
-    ac.pos = ((pos % lis.length) + lis.length) % lis.length;
-    lis.forEach((li, i) => {
-      li.setAttribute("aria-selected", String(i === ac.pos));
-      if (i === ac.pos) el.cidade.setAttribute("aria-activedescendant", li.id);
-    });
-    lis[ac.pos].scrollIntoView({ block: "nearest" });
-  }
-
-  async function escolhe(c, modo) {
-    // cancela a digitação em curso: nenhuma lista pode reabrir por cima do resultado
-    clearTimeout(ac.timer);
-    if (ac.aborta) { ac.aborta.abort(); ac.aborta = null; }
-    fechaLista();
-    el.cidade.value = c.nome;
-    carregando(true, `Colando o mapeamento de ${c.nome}…`);
-    try { await aoCidade(c, modo); } finally { carregando(false); }
-  }
+  const combo = autocompleteCidade({
+    campo: el.cidade, lista: el.lista, msg: el.msg, prefixoId: "cid-opt-", area: el.campo,
+    aoEscolher: async (c, modo) => {
+      carregando(true, `Colando o mapeamento de ${c.nome}…`);
+      try { await aoCidade(c, modo); } finally { carregando(false); }
+    },
+    aoEnterSemEscolha: (q) => porTexto(q),
+  });
 
   function abrirCampoCidade(valor) {
     el.campo.classList.add("aberta");
@@ -111,11 +126,11 @@ export function iniciarBusca({ aoCep, aoCidade }) {
       const lista = d.cidades || [];
       const candidatas = uf ? lista.filter((c) => c.uf === uf) : lista;
       const exatas = candidatas.filter((c) => norm(c.nome) === norm(q));
-      if (exatas.length === 1 || (uf && exatas.length > 1)) { carregando(false); await escolhe(exatas[0], modo); return; }
+      if (exatas.length === 1 || (uf && exatas.length > 1)) { carregando(false); await combo.escolher(exatas[0], modo); return; }
       const opcoes = candidatas.length ? candidatas : lista;
       if (opcoes.length) {
         abrirCampoCidade(q);
-        renderLista(opcoes, q);
+        combo.abrir(opcoes, q);
         texto(exatas.length > 1 ? "Há mais de uma cidade com esse nome — qual delas?" : "Qual delas?");
         return;
       }
@@ -127,46 +142,6 @@ export function iniciarBusca({ aoCep, aoCidade }) {
       carregando(false);
     }
   }
-
-  el.cidade.addEventListener("input", () => {
-    clearTimeout(ac.timer);
-    const q = el.cidade.value.trim();
-    if (q.length < 3) { fechaLista(); return; }
-    ac.timer = setTimeout(async () => {
-      try {
-        if (ac.aborta) ac.aborta.abort();
-        ac.aborta = new AbortController();
-        const d = await api.cidades(q, { signal: ac.aborta.signal, timeout: 10000 });
-        if (norm(el.cidade.value) !== norm(q)) return; // resposta velha
-        renderLista(d.cidades || [], q);
-      } catch (e) {
-        if (e.tipo === "cancelado") return;
-        el.msg.textContent = "Não consegui buscar as cidades agora — tenta de novo.";
-        el.msg.hidden = false;
-      }
-    }, 180);
-  });
-
-  el.cidade.addEventListener("keydown", (e) => {
-    const aberta = !el.lista.hidden;
-    if (e.key === "ArrowDown" && aberta) { e.preventDefault(); move(ac.pos + 1); }
-    else if (e.key === "ArrowUp" && aberta) { e.preventDefault(); move(ac.pos < 0 ? ac.itens.length - 1 : ac.pos - 1); }
-    else if (e.key === "Enter") {
-      e.preventDefault();
-      if (aberta && ac.itens.length) {
-        if (ac.pos < 0) move(0);
-        escolhe(ac.itens[ac.pos]);
-      } else if (el.cidade.value.trim().length >= 3) {
-        porTexto(el.cidade.value.trim());
-      }
-    } else if (e.key === "Escape") fechaLista();
-  });
-
-  el.lista.addEventListener("mousedown", (e) => {
-    const li = e.target.closest("li[data-i]");
-    if (li) { e.preventDefault(); escolhe(ac.itens[Number(li.dataset.i)]); }
-  });
-  document.addEventListener("click", (e) => { if (!el.campo.contains(e.target)) fechaLista(); });
 
   return {
     texto, erro, carregando, porTexto,

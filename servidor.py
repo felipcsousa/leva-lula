@@ -8,6 +8,7 @@ fica em dados_api/ FORA da raiz web: o front nunca baixa tudo, só o que pedir.
 
   ./.venv/bin/uvicorn servidor:app --host 0.0.0.0 --port 8000
 """
+import heapq
 import html as html_lib
 import json
 import logging
@@ -19,9 +20,10 @@ import time
 import unicodedata
 from collections import defaultdict, deque
 from pathlib import Path
+from typing import NamedTuple
 from urllib.request import Request as UrlRequest, urlopen
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -200,6 +202,45 @@ def uf_de(cd):
     return PREFIXO_IBGE_UF.get(cd[:2])
 
 
+# ---------------------------------------------------------------- extras (dados_api/extra/{UF}.json)
+# Formato: {"municipio": {cd: {"br", "nu", "outros", "bairros": {g: {"br", "nu", "outros", "locais"}}}}}
+class Ponto(NamedTuple):
+    """Local de votação com coordenada, para o /api/perto."""
+    g: str
+    local: str
+    lat: float
+    lng: float
+
+
+def _monta_extra(bruto):
+    """O JSON de extras já é indexado por município e bairro; só pré-monta os pontos de cada município
+    (quando o arquivo é carregado, não a cada requisição)."""
+    municipios = bruto.get("municipio", {}) if isinstance(bruto, dict) else {}
+    pontos = {cd: [Ponto(g, loc.get("nome") or "", loc["lat"], loc["lng"])
+                   for g, e in m.get("bairros", {}).items() for loc in e.get("locais", [])
+                   if loc.get("lat") is not None and loc.get("lng") is not None]
+              for cd, m in municipios.items()}
+    return {"municipio": municipios, "pontos": pontos}
+
+
+def extra_uf(uf):
+    """Extras da UF (brancos, nulos, demais candidatos, locais de votação) ou None se o arquivo não existe."""
+    if uf not in UFES:
+        return None
+    return _vivo.get(DADOS / "extra" / f"{uf}.json", _monta_extra)
+
+
+def extras_de(cd, g=None):
+    """Extras do município `cd` (br, nu, outros) ou, com `g`, do bairro (br, nu, outros, locais). {} se não há."""
+    x = extra_uf(uf_de(cd))
+    m = x["municipio"].get(cd) if x else None
+    if not m:
+        return {}
+    if g is None:
+        return {k: v for k, v in m.items() if k != "bairros"}
+    return m.get("bairros", {}).get(g, {})
+
+
 def _dados_ou_none(cd):
     uf = uf_de(cd)
     if not uf:
@@ -232,6 +273,11 @@ def completo_bairro(b, mun):
             "diag": dg.diagnosticar(b, mun)}
 
 
+def montar_bairro(cd, b, mun):
+    """Bairro completo + extras (brancos, nulos, demais candidatos, locais)."""
+    return {**completo_bairro(b, mun), **extras_de(cd, b["g"])}
+
+
 def nome_cidade(cd, reserva=None):
     """(nome, uf) pelo índice; sem ele, o nome de reserva (ex.: ViaCEP) ou o próprio código."""
     achado = indice()["por_cd"].get(cd)
@@ -252,6 +298,8 @@ def montar_cidade(cd, d, nome_reserva=None):
                 "alvos": dg.alvos(brs, mun)}
         d["cidades"][cd] = base
     nome, uf = nome_cidade(cd, nome_reserva)
+    # o memo `base` fica intocado: o resumo ganha br/nu/outros numa cópia
+    base = {**base, "resumo": {**base["resumo"], **extras_de(cd)}}
     return {"cd": cd, "nome": nome, "uf": uf, "unidade": mun.get("unidade") or "bairro",
             **base, "feitos": feitos_de(cd),
             "social": social_de(cd),
@@ -466,7 +514,74 @@ def bairro(cd: str, g: str, request: Request):
     b = d["por_g"].get((cd, g))
     if not b:
         raise HTTPException(404, "Bairro sem dados.")
-    return {"bairro": completo_bairro(b, d["municipio"].get(cd, {}))}
+    return {"bairro": montar_bairro(cd, b, d["municipio"].get(cd, {}))}
+
+
+@app.get("/api/totais")
+def totais(request: Request):
+    limite(request)
+    t = _json_vivo("totais.json")
+    if not t:
+        raise HTTPException(404, "Totais indisponíveis.")
+    return t
+
+
+PERTO_MAX_M = 30_000          # além disso, nenhum local "por perto"
+PERTO_RAIO_MUN_M = 80_000     # todo município com centroide a até aqui entra como candidato (centroide de cidade
+                              # grande fica longe de locais da própria borda)
+PERTO_N_CENTROIDES = 3        # + os de centroide mais próximo (ponto em cidade pequena)
+BRASIL_BBOX = (-34, 6, -74, -28)  # lat mín/máx, lng mín/máx
+
+
+def _haversine_m(lat1, lng1, lat2, lng2):
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2)
+    return 2 * 6371008.8 * math.asin(math.sqrt(min(1.0, a)))
+
+
+def local_mais_proximo(lat, lng, geo, pontos_de):
+    """Local de votação mais próximo de (lat, lng) entre os municípios candidatos, ou None se não há nenhum a
+    até PERTO_MAX_M. `geo`: {cd: [lat, lng, uf]} (centroides); `pontos_de(uf, cd)`: iterável de Ponto do município.
+    Devolve {"cd", "g", "local", "dist_m"} (dist_m em metros, sem arredondar)."""
+    dist_cent = [(_haversine_m(lat, lng, v[0], v[1]), cd, v) for cd, v in geo.items()]
+    candidatos = {cd: v for dm, cd, v in dist_cent if dm <= PERTO_RAIO_MUN_M}
+    for dm, cd, v in heapq.nsmallest(PERTO_N_CENTROIDES, dist_cent, key=lambda t: t[0]):
+        candidatos[cd] = v
+    melhor = None
+    for cd, (_, _, uf) in candidatos.items():
+        for p in pontos_de(uf, cd):
+            dist = _haversine_m(lat, lng, p.lat, p.lng)
+            if melhor is None or dist < melhor["dist_m"]:
+                melhor = {"cd": cd, "g": p.g, "local": p.local, "dist_m": dist}
+    return melhor if melhor and melhor["dist_m"] <= PERTO_MAX_M else None
+
+
+def _pontos_do_municipio(uf, cd):
+    x = extra_uf(uf)
+    return x["pontos"].get(cd, ()) if x else ()
+
+
+@app.post("/api/perto")
+def perto(request: Request, lat: float = Body(...), lng: float = Body(...)):
+    """Local de votação mais próximo da coordenada. 404 fora do Brasil ou a mais de 30 km.
+    POST com corpo JSON: a posição não entra na URL, então não cai em log de acesso."""
+    limite(request)
+    lat_min, lat_max, lng_min, lng_max = BRASIL_BBOX
+    if not (lat_min <= lat <= lat_max and lng_min <= lng <= lng_max):  # NaN/inf também caem aqui
+        raise HTTPException(404, "Coordenada fora da área coberta.")
+    geo = _json_vivo("geo.json")
+    if not geo:
+        raise HTTPException(404, "Localização indisponível.")
+    achado = local_mais_proximo(lat, lng, geo, _pontos_do_municipio)
+    if not achado:
+        raise HTTPException(404, "Nenhum local de votação por perto.")
+    cd, g = achado["cd"], achado["g"]
+    d = _dados_ou_none(cd)
+    b = d["por_g"].get((cd, g)) if d else None
+    nome, uf = nome_cidade(cd)
+    return {"cd": cd, "g": g, "nome": dg.nome_exibicao(b) if b else "", "cidade": nome, "uf": uf,
+            "dist_m": int(round(achado["dist_m"])), "local": achado["local"]}
 
 
 @app.get("/api/mapa/{cd}")
@@ -596,6 +711,13 @@ def pagina_cidade(cd: str, request: Request):
     return HTMLResponse(_index_html())
 
 
+@app.api_route("/simulador", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/simulador/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pagina_simulador(request: Request):
+    return _pagina_com_meta(
+        request, "Simulador da virada | Leva Lula",
+        "Simule a virada: quantos votos faltam e onde buscá-los, bairro a bairro, "
+        "virando voto e levando quem ficou em casa à urna.")
 
 
 @app.get("/api/debug-bundle")

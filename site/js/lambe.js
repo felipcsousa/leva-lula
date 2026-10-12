@@ -11,8 +11,8 @@ import { esc, caminhoCidade, caminhoBairro } from "./formato.js";
 import { track } from "./rastro.js";
 import { lambesDaTela, textoPlano } from "./lambes-textos.js";
 import { montarPdf } from "./pdf.js";
-
-const ARCHIVO = '"Archivo","Arial Black","Helvetica Neue",sans-serif';
+import { QUANDO } from "./segundo-turno.js";
+import { PALETA, carregarFontes, fontesProntas, usarFonte, paraBlob, salvar, compartilharPng, prontaDe } from "./imagem.js";
 
 /* x0..y1: área útil. A4: 10 mm de margem de segurança (a impressora caseira não imprime até a borda).
    Stories: nada essencial nos 250 px de cima nem nos 340 px de baixo.
@@ -22,43 +22,8 @@ const FORMATOS = {
   stories: { w: 1080, h: 1920, x0: 64, x1: 1016, y0: 262, y1: 1570, barra: 34, caixa: 190, sig: 27, gap: 30 },
 };
 
-const PALETA = {
-  branco: {
-    fundo: "#ffffff", texto: "#111111", azul: "#1a237e", verm: "#c1121f", caixa: "#c1121f", caixaTexto: "#ffffff", cinza: "#666666",
-  },
-  preto: {
-    fundo: "#111111", texto: "#ffffff", azul: "#7886ff", verm: "#ee3340", caixa: "#c1121f", caixaTexto: "#ffffff", cinza: "#a8a8a8",
-  },
-};
-
 let cor = "branco"; // vale para todos os lambes da tela, A4 e stories
 let local = null;   // grupo "onde vai colar" aberto; se a tela nova tiver o mesmo grupo, a escolha é mantida
-
-/* ---------- fontes ---------- */
-let fontes = null;
-function carregarFontes() {
-  if (!fontes) {
-    fontes = Promise.resolve().then(() => {
-      if (!document.fonts || !document.fonts.load) return;
-      return Promise.all([
-        document.fonts.load("900 100px Archivo", "ÁÂÃÀÇÉÊÍÓÔÕÚ0123456789%·–"),
-        document.fonts.load("700 40px Archivo", "ãçéí·–"),
-      ]);
-    }).catch(() => { /* sem as fontes: desenha com o fallback */ });
-  }
-  return fontes;
-}
-
-function fontesProntas() {
-  try { return !document.fonts || !document.fonts.check || (document.fonts.check("900 100px Archivo") && document.fonts.check("700 40px Archivo")); }
-  catch (e) { return true; }
-}
-
-/* Archivo no peso e no espaçamento (fração do corpo) pedidos; medir e desenhar usam a mesma configuração */
-function usarFonte(ctx, peso, fs, espaco = 0) {
-  ctx.font = `${peso} ${fs.toFixed(2)}px ${ARCHIVO}`;
-  if ("letterSpacing" in ctx) ctx.letterSpacing = `${(espaco * fs).toFixed(2)}px`;
-}
 
 /* altura das maiúsculas do Archivo 900 por unidade de corpo */
 function razaoCap(ctx) {
@@ -362,12 +327,6 @@ async function desenhar(canvas, dado, formato, largura) {
   return true;
 }
 
-function paraBlob(canvas, tipo, qualidade) {
-  return new Promise((res) => {
-    try { canvas.toBlob((b) => res(b || null), tipo, qualidade); } catch (e) { res(null); }
-  });
-}
-
 const chave = (item, c, b, formato) => `${c.cd}:${b ? b.g : ""}:${item.id}:${formato}:${cor}`;
 
 const pngs = new Map(); // PNG do stories já pronto
@@ -393,65 +352,24 @@ async function gerarPdf(item, c, b) {
   return new Blob([bytes], { type: "application/pdf" });
 }
 
-function salvar(blob, nome) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = nome; a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
-
 const nomeArquivo = (item, c, b, ext) => `lambe-${item.id}-${c.cd}${b ? "-" + b.g : ""}-${cor}.${ext}`;
 const evento = (item, c, b, formato, modo) => ({ lambe: item.id, formato, cor, modo, municipio: c.nome, uf: c.uf });
 
-/* Celular e tablet: é ali que o menu de compartilhar do aparelho entrega a imagem direto pro stories e pro zap.
-   No computador o botão baixa o PNG. */
-const UA = navigator.userAgent || "";
-const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
-const MOVEL = IOS || /Android/i.test(UA) || !!(navigator.userAgentData && navigator.userAgentData.mobile);
+const TEXTOS_PNG = {
+  salvo: "Imagem salva — é só postar no stories",
+  semMenu: "Imagem salva. Se não baixou, abra o site no Chrome ou no Safari.",
+  toque: "Imagem pronta — toque de novo pra enviar",
+};
 
-function baixarPng(blob, item, c, b, avisar) {
-  salvar(blob, nomeArquivo(item, c, b, "png"));
-  // navegador de dentro de aplicativo (Instagram, Facebook) no Android não tem menu de compartilhar e costuma barrar o download
-  avisar(MOVEL && !navigator.share
-    ? "Imagem salva. Se não baixou, abra o site no Chrome ou no Safari."
-    : "Imagem salva — é só postar no stories");
-  track("baixou_lambe", evento(item, c, b, "stories", "download"));
-  return "download";
-}
-
-let espera = null; // { k, blob }: imagem que ficou pronta depois de o toque ter vencido; o próximo toque só envia
-
-/* Abre o menu de compartilhar do aparelho com o PNG. Com a imagem já em cache, o share é chamado de forma síncrona,
-   ainda dentro da ativação do usuário; se ela precisou ser gerada no clique e o navegador recusou (NotAllowedError),
-   a imagem fica guardada e o segundo toque envia na hora. */
+/* Abre o menu de compartilhar do aparelho com o PNG (ou baixa, sem ele) e conta o que aconteceu */
 function enviarPng(blob, item, c, b, avisar) {
-  const nome = nomeArquivo(item, c, b, "png");
-  let arquivo = null;
-  try { arquivo = new File([blob], nome, { type: "image/png" }); } catch (e) { arquivo = null; }
-  if (!(MOVEL && arquivo && navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] }))) {
-    return Promise.resolve(baixarPng(blob, item, c, b, avisar));
-  }
-  const dados = { files: [arquivo] };
-  // no iOS, texto junto do arquivo faz WhatsApp e Instagram receberem só o texto: vai só a imagem
-  if (!IOS) dados.text = `Leva Lula — ${c.nome}-${c.uf}\n${location.origin}${b ? caminhoBairro(c.cd, b.g) : caminhoCidade(c.cd)}`;
-  const k = chave(item, c, b, "stories");
-  return navigator.share(dados)
-    .then(() => { espera = null; avisar(""); track("compartilhou_lambe", evento(item, c, b, "stories", "share")); return "share"; })
-    .catch((err) => {
-      const erro = err && err.name;
-      // cancelou, ou tocou de novo com o menu ainda aberto: silêncio
-      if (erro === "AbortError" || erro === "InvalidStateError") return null;
-      if (erro === "NotAllowedError" && !(espera && espera.k === k)) {
-        espera = { k, blob };
-        avisar("Imagem pronta — toque de novo pra enviar");
-        return null;
-      }
-      espera = null;
-      return baixarPng(blob, item, c, b, avisar);
-    });
+  return compartilharPng({
+    blob, nome: nomeArquivo(item, c, b, "png"), k: chave(item, c, b, "stories"), avisar, textos: TEXTOS_PNG,
+    texto: `Leva Lula — ${c.nome}-${c.uf}\n${location.origin}${b ? caminhoBairro(c.cd, b.g) : caminhoCidade(c.cd)}`,
+  }).then((r) => {
+    if (r === "enviado") track("compartilhou_lambe", evento(item, c, b, "stories", "share"));
+    else if (r === "salvo") track("baixou_lambe", evento(item, c, b, "stories", "download"));
+  });
 }
 
 let ocupado = false; // uma ação por vez: toque repetido não dispara download em dobro
@@ -480,7 +398,7 @@ function baixarA4(item, c, b, avisar) {
 /* "Mandar no stories/zap": menu de compartilhar do aparelho ou, sem isso, baixa o PNG */
 function mandarStories(item, c, b, avisar) {
   const k = chave(item, c, b, "stories");
-  const pronto = pngs.get(k) || (espera && espera.k === k ? espera.blob : null);
+  const pronto = pngs.get(k) || prontaDe(k);
   return travar(() => pronto
     ? enviarPng(pronto, item, c, b, avisar)
     : gerarPng(item, c, b).then((blob) => {
@@ -490,7 +408,7 @@ function mandarStories(item, c, b, avisar) {
 }
 
 /* ---------- tela: seção "Lambe-lambe pra colar e postar" ---------- */
-const AVISO = "Cole só onde pode: muro e portão com autorização do dono. Poste, ponto de ônibus, árvore e prédio público são proibidos pela lei eleitoral.";
+const AVISO = `Cole só onde pode: muro e portão com autorização do dono. Poste, ponto de ônibus, árvore e prédio público são proibidos pela lei eleitoral. No ${QUANDO.votacaoDaEleicao}, não cole nem distribua nada.`;
 const MINIATURA = 440; // largura do canvas da miniatura (A4)
 
 /* descrição do lambe para leitor de tela: o texto sem as marcas de cor e a fonte */
