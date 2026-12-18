@@ -2,9 +2,9 @@
 
 ## Project inputs
 
-- Project: /Users/felipesousa/Projetos/eleicoes-por-bairro/videos/leva-lula-stories
-- Design tokens: /Users/felipesousa/Projetos/eleicoes-por-bairro/videos/leva-lula-stories/frame.md
-- RULES_DIR: /Users/felipesousa/.claude/skills/hyperframes-animation/rules
+- Project: ~/Projetos/eleicoes-por-bairro/videos/leva-lula-stories
+- Design tokens: ~/Projetos/eleicoes-por-bairro/videos/leva-lula-stories/frame.md
+- RULES_DIR: ~/.claude/skills/hyperframes-animation/rules
 
 ## Assigned storyboard block
 
