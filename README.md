@@ -19,6 +19,14 @@ O backend cruza três bases públicas — votação por seção eleitoral do TSE
 - Conteúdo por município: obras federais, emendas, argumentos gerados por LLM e dados sociais (Bolsa Família, BPC, 60+).
 - Backend protegido: os JSONs agregados não ficam na raiz web; a API responde apenas a consulta pontual, com rate limit em memória.
 
+## Galeria
+
+![Home do Leva Lula](docs/screenshots/home.png)
+
+![Página de São Paulo por bairro](docs/screenshots/sao-paulo.png)
+
+![Mapa de Uberlândia gerado pelo pipeline](docs/screenshots/mapa-uberlandia.png)
+
 ## Como os dados são construídos
 
 ```text
@@ -62,6 +70,26 @@ Os dados agregados ficam em `dados_api/` (fora da raiz web). Para regenerar tudo
 
 ```bash
 ./.venv/bin/python -m pytest -q
+```
+
+## Exemplos
+
+Consulta pública da API:
+
+```bash
+curl -s "https://leva-lula-omega.vercel.app/api/cidades?q=Uberlandia"
+# {"cidades":[{"nome":"Uberlândia","uf":"MG","cd":"3170206"}]}
+
+curl -s "https://leva-lula-omega.vercel.app/api/municipio/3170206" | jq '.cidade | {nome, uf, unidade}'
+# {"nome":"Uberlândia","uf":"MG","unidade":"bairro"}
+```
+
+Gerar os dados de uma cidade e abrir o mapa:
+
+```bash
+./.venv/bin/python analise_bairro.py \
+  --uf MG --nome-municipio "UBERLÂNDIA" \
+  --municipio-ibge 3170206 --ano 2026 --turno 1
 ```
 
 ## Estrutura
